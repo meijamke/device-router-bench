@@ -1,0 +1,7 @@
+{
+  "_comment": "旧数据文件名 → 场景 id 的迁移映射（仅用于把历史 h-*.json 归类到抽象场景）。不属于基准本体；新数据可直接按 scenarios.json 的 eligible_ids 归类。",
+  "h-A-results.json": "s0",
+  "h-B-results.json": "s1",
+  "h-C-results.json": "s2",
+  "h-D-results.json": "s3"
+}
