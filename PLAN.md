@@ -1,7 +1,7 @@
 # DeviceRouterBench — 3 处改动拆解（可执行小步计划 · 已解耦版）
 
 拆解原则（superagent 式）：每步 = 单一原子动作 + 明确输入/输出 + 可验收标准 + 显式依赖。
-全部落在本目录 `DeviceRouterBench/`（独立新文件夹）。基准数据/脚本来自 **`Async-ABCD`（完备最新工作）**，不碰上游 TwinRouterBench，**不修改 Async-ABCD 里任何已有脚本**。
+全部落在本目录 `DeviceRouterBench/`（**独立 git 仓**）。基准数据**只读**自 `Async-ABCD`；需要的脚本**拷贝到 `upstream\` 再改造**，不碰 Async-ABCD 本身、不改上游 TwinRouterBench。
 
 ## 耦合排查结论（本次解耦清单）
 
@@ -28,7 +28,7 @@
 
 ### 步骤 0.2 抽象 agent-runner 接口
 - **动作**：定义 `runner.py` 的接口签名（不实现，只定义）。
-- **输出**：`run_case(case_id) -> {device_log: [...], wall: float}` 与 `replay_step(case_id, step_index, device_id) -> bool` 两个抽象方法；由本目录的适配器包装 `Async-ABCD\sandbox_agent.py`（不改其源码）来实现。
+- **输出**：`run_case(case_id) -> {device_log: [...], wall: float}` 与 `replay_step(case_id, step_index, device_id) -> bool` 两个抽象方法；由本目录的适配器包装 `upstream\sandbox_agent.py`（从 Async-ABCD 拷贝的副本）来实现。
 - **验收**：label 协议只 import `runner` 接口，不 import `sandbox_agent`。
 
 ## 阶段 1：字段结构（tier → device）
@@ -47,15 +47,15 @@
 
 ## 阶段 2：观测字段（补采 messages 前缀）
 
-### 步骤 2.1 记录 messages 前缀（适配器方式，不改 sandbox_agent）
-- **动作**：新建 `adapter.py`——通过 **monkeypatch 包装** `Async-ABCD\sandbox_agent.py` 的 `llm()`，在调用前后捕获 `messages`（收发前完整前缀），写入本目录的 side-channel（如 `<case>-prefix.jsonl`）。**不修改 sandbox_agent.py 源码**。
-- **输入**：`Async-ABCD\sandbox_agent.py` 的 `llm(messages, ...)` 入参。
+### 步骤 2.1 记录 messages 前缀（改造 upstream 拷贝，不碰 Async-ABCD）
+- **动作**：新建 `adapter.py`——通过 **monkeypatch 包装** `upstream\sandbox_agent.py`（拷贝副本）的 `llm()`，在调用前后捕获 `messages`（收发前完整前缀），写入本目录的 side-channel（如 `<case>-prefix.jsonl`）。**只改副本，Async-ABCD 不受影响**。
+- **输入**：`upstream\sandbox_agent.py` 的 `llm(messages, ...)` 入参。
 - **输出**：每个 case 一份 prefix 记录，含每轮的 `messages`。
-- **验收**：单 case 跑完，prefix 记录里每轮有 `messages` 且与请求一致；`Async-ABCD\sandbox_agent.py` 的 mtime/content 不变。
+- **验收**：单 case 跑完，prefix 记录里每轮有 `messages` 且与请求一致；Async-ABCD 的 mtime/content 不变。
 - **依赖**：无。
 
-### 步骤 2.2 确认观测字段齐全（名→抽象 id，不改 sandbox_agent）
-- **动作**：核对 `Async-ABCD\sandbox_agent.py` 的 DEVICE_LOG 已有 role/turn/node/seconds/t0；缺则补（`scheduledOn_name` 由**旧数据里的设备名 → 抽象 id** 映射，走 devices.json 的 legacy_name）。不改 sandbox_agent 源码，映射放在本目录。
+### 步骤 2.2 确认观测字段齐全（名→抽象 id，改造副本）
+- **动作**：核对 `upstream\sandbox_agent.py` 的 DEVICE_LOG 已有 role/turn/node/seconds/t0；缺则补（`scheduledOn_name` 由**旧数据里的设备名 → 抽象 id** 映射，走 devices.json 的 legacy_name）。映射放在本目录，不改 Async-ABCD。
 - **输出**：6 字段齐全 + 名→id 映射表。
 - **验收**：grep 确认 6 键都在 append；映射表能覆盖旧数据里出现的全部设备名。
 - **依赖**：0.1（用 devices.json 映射，不绑名）。
