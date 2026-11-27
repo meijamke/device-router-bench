@@ -1,0 +1,8 @@
+{
+  "_comment": "设备配置（纯位置层，无 capability）。device_id=抽象路由键；label=人类描述；uuid=PAIR scheduledOn 观测值；legacy_name=旧数据里的设备名（迁移用）。三者都是观测元数据，路由/打分逻辑只用 device_id。",
+  "devices": [
+    {"device_id": "d0", "label": "设备A", "uuid": "2e80a881-7945-4d87-817c-0a789192d9d2", "legacy_name": "jiuwen"},
+    {"device_id": "d1", "label": "设备B", "uuid": "63988b33-21c7-4882-ba4c-ef0ee6b4bf02", "legacy_name": "synco"},
+    {"device_id": "d2", "label": "设备C", "uuid": "f9ba94bb-00a7-4c63-a025-4719eb452674", "legacy_name": "admin"}
+  ]
+}
