@@ -1,0 +1,39 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "DeviceRouterBench step-level 行",
+  "description": "每行 = 一次 agent LLM 调用的题面(messages) + 观测(device/model/scheduledOn/seconds/t0)。seconds = 单次调用端到端延迟（原始记录，时间轴与聚合都从它派生）。target_model_id 仅 capability 打分时填，否则 null。",
+  "type": "object",
+  "required": [
+    "id", "benchmark", "instance_id", "scenario_id",
+    "step_index", "total_steps", "role", "turn", "messages",
+    "device_id", "model_id", "scheduledOn", "seconds", "t0"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "id": {"type": "string", "minLength": 1},
+    "benchmark": {"type": "string", "minLength": 1},
+    "instance_id": {"type": "string", "minLength": 1},
+    "scenario_id": {"type": "string", "pattern": "^s[0-9]+$"},
+    "step_index": {"type": "integer", "minimum": 0},
+    "total_steps": {"type": "integer", "minimum": 1},
+    "role": {"type": "string", "minLength": 1},
+    "turn": {"type": "integer", "minimum": 0},
+    "messages": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["role"],
+        "properties": {"role": {"type": "string"}},
+        "additionalProperties": true
+      }
+    },
+    "device_id": {"type": "string", "pattern": "^d[0-9]+$"},
+    "model_id": {"type": "string", "pattern": "^m[0-9]+$"},
+    "target_model_id": {
+      "anyOf": [{"type": "null"}, {"type": "string", "pattern": "^m[0-9]+$"}]
+    },
+    "scheduledOn": {"type": "string"},
+    "seconds": {"type": "number", "minimum": 0},
+    "t0": {"type": "number"}
+  }
+}
