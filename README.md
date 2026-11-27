@@ -1,50 +1,59 @@
 # DeviceRouterBench — 设备级 step routing 数据集 + 双评测模式
 
-## 定位
+## 核心抽象：模型 / 设备 / 端点 三层
 
-借鉴 TwinRouterBench 的 **step-level 数据格式**（每步前缀 + 轨迹分组），针对**设备路由**。
-设备路由分两种形态，本仓**同时支持**：
+| 层 | 含义 | 承载维度 | 谁在变化 |
+|---|---|---|---|
+| **model** | 具体模型（强/弱） | **能力 + 成本**（正确率、单价） | 未来：多模型 |
+| **device** | 物理设备 | **位置**（延迟、负载、是否在线） | 现有 + 未来 |
+| **endpoint** | (设备, 模型) 组合 | **路由器每步真正选的目标** | 未来 |
 
-| 形态 | 设备上的模型 | 评测方式 |
-|---|---|---|
-| **当前** | 同模型（qwen3.6:35b 跑在 M5/M4 上） | **观测分析**（负载/时序/设备占比） |
-| **未来** | 不同模型（不同设备挂不同模型） | **capability 打分**（TwinRouterBench 式） |
+**为什么需要三层**：
+- Async-ABCD 时期，每台设备只部署一个模型、且所有设备模型相同 → 「设备」等价于「端点」等价于「模型」，一个 device 抽象就够了。
+- 未来「不同设备不同模型 + 一台设备多模型」时，能力属于**模型**、位置属于**设备**，必须拆开，否则无法表达"同一台设备上强/弱两个模型"。
 
-## 核心数据格式（两种形态共用）
+## 配置（三层，解耦）
 
-step-level 行（一次 LLM 调用）：
+```
+models.json    : [{model_id, capability, price_usd_per_mtok, label?}]   ← 能力/成本在这里
+devices.json   : [{device_id, label?, uuid?, legacy_name?}]             ← 纯位置
+endpoints.json : [{endpoint_id, device_id, model_id}]                    ← 设备挂哪些模型
+```
+
+- `capability` = 模型的正确性档位（抽象数字，越大越强），capability 打分用它。
+- `device` 不再有 `capability`（它只决定"在哪跑"，不决定"对不对"）。
+
+## 数据格式（step-level 行）
+
+每行 = 一次 LLM 调用的题面 + 观测：
 
 ```
 id, benchmark, instance_id, scenario_id, step_index, total_steps,
 role, turn, messages(prefix),
-device(观测到的设备→抽象 id), scheduledOn(UUID), seconds, t0,
-target_device(抽象 id, 仅异模型打分时填), target_device_id
+device_id(观测: 路由到哪台), model_id(观测: 用了哪个模型),
+target_model_id(仅 capability 打分时的 gold，否则 null),
+scheduledOn(UUID), seconds, t0
 ```
 
-## 设备配置（解耦）
+## 两种评测模式（回答两个不同问题）
 
-`devices.json`：`[{id, model, capability, price_usd_per_mtok, label?, uuid?, legacy_name?}]`
+### 模式 A：观测分析（设备维度，现在就能做）
+- 路由到哪台设备 + 时序 + 负载 + 设备占比。
+- 只看 `device_id`，与模型无关（同模型时这是唯一有意义的维度）。
 
-- `id` = 抽象路由键。
-- `model` = 该设备跑的模型（元数据，决定"同模型/异模型"形态）。
-- `capability` = **可配置的正确性档位**（抽象数字，越大越强）；异模型打分用它，同模型时忽略。
-- `price` = 成本（CostSave 用）。
-- `label/uuid/legacy_name` = 观测元数据（旧数据名、PAIR UUID）。
+### 模式 B：capability 打分（模型维度，未来异模型）
+- `target_model_id` = 「最便宜且够用的**模型**」（降级验证：把某步换弱模型重放，轨迹仍通过即够用）。
+- `RowPass` = 预测模型 capability ≥ 目标；`TrajPass` = 轨迹每步都够；`CostSave` = 相对 always-strong 省多少。
+- 前提：模型间有正确率差异（强模型 vs 弱模型），否则退化。
 
-## 两种评测模式
+## 与 Async-ABCD 的关系
 
-### 模式 A：观测分析（同模型）
-设备占比、每 agent 各设备累计耗时、墙钟分布、负载均衡度。
-→ 不涉及 capability 正确性，因为同模型正确性相同。
-
-### 模式 B：capability 打分（异模型）
-- `target_device` = 「最低 capability 仍能保住轨迹成功的设备」（降级重放验证）。
-- `RowPass` = pred capability ≥ target capability；`TrajPass` = 整条轨迹每步都够；`CostSave` = 相对 always-high 的成本节省。
-- 前提：不同设备 capability 不同（不同模型），降级才会导致失败。
-- 实现依赖一个「把某步固定到某设备重放」的 runner，此能力在异模型场景落地时一并实现。
+- Async-ABCD = **"设备即端点"的历史版本**（每设备单模型、同模型），是三层抽象在"单模型"下的退化。
+- DeviceRouterBench 是它的**超集**：单模型时退化为设备观测，多模型时启用 capability 打分。
+- 旧数据（Async-ABCD）可映射为「每设备 = 一个 model = 一个 endpoint」后导入，不丢失。
 
 ## 约束
 
 - 本仓独立，只读 Async-ABCD；脚本拷贝到 `upstream\` 再改，不碰 Async-ABCD。
 - 每小步改完 git 提交。
-- 解耦红线：代码/配置不含具体设备名/型号/组名；capability/场景/路径全走配置。
+- 解耦红线：代码/配置不含具体设备名/型号/组名；model/device/endpoint/场景/路径全走配置。
