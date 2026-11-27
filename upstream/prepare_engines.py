@@ -1,4 +1,4 @@
-#!/usr/bin/env python3
+﻿#!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """对齐 Hermes prepare：启动组内引擎、预热模型、校验 /api/ps 驻留。"""
 import paramiko
@@ -6,9 +6,9 @@ import json
 import time
 
 MODEL = "qwen3.6:35b-a3b-q4_K_M"
-NODES = [("jiuwen", "192.168.3.5", "jiuwen", "123456"),
-         ("synco", "192.168.3.13", "synco", "Huawei@123"),
-         ("admin", "192.168.3.7", "admin", "123456")]
+NODES = [("jiuwen", "192.168.x.x", "jiuwen", "REDACTED"),
+         ("synco", "192.168.x.x", "synco", "REDACTED"),
+         ("admin", "192.168.x.x", "admin", "REDACTED")]
 
 
 def ssh(ip, user, pwd):

@@ -1,4 +1,4 @@
-#!/usr/bin/env python3
+﻿#!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """A/B/C/D 正式测试：顺序匹配（不串行）+ eligible 节点控制 + 全部经 PAIR 11434。"""
 import json
@@ -15,9 +15,9 @@ from prepare_engines import ssh, ensure_engine, warmup_verify
 
 CASES = "D:/PAIR测试全量说明/Async-test/cases20.txt"
 VENV = "D:/Async-RBench/.venv/Scripts/python.exe"
-NODE_META = [("jiuwen", "192.168.3.5", "jiuwen", "123456"),
-             ("synco", "192.168.3.13", "synco", "Huawei@123"),
-             ("admin", "192.168.3.7", "admin", "123456")]
+NODE_META = [("jiuwen", "192.168.x.x", "jiuwen", "REDACTED"),
+             ("synco", "192.168.x.x", "synco", "REDACTED"),
+             ("admin", "192.168.x.x", "admin", "REDACTED")]
 
 
 def _ssh(name):
