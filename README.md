@@ -60,3 +60,15 @@ scheduledOn(UUID), seconds, t0
 - 本仓独立，只读 Async-ABCD；脚本拷贝到 `upstream\` 再改，不碰 Async-ABCD。
 - 每小步改完 git 提交。
 - 解耦红线：代码/配置不含具体设备名/型号/组名；model/device/endpoint/场景/路径全走配置。
+
+## 用法（当前：同模型观测）
+
+```bash
+# 1) 旧 h-*.json → step-level 行
+python convert_to_bank.py --input-dir D:/PAIR测试全量说明/Async-ABCD/ABCD --output device_bank.jsonl
+
+# 2) 设备×模型观测分析（设备占比 / 每 agent×device×model 耗时 / 墙钟）
+python analyze.py --bank device_bank.jsonl --out analysis.json
+```
+
+输出 `analysis.json` 含：`device_ratio`、`model_ratio`、`agent_device_model_time`、`avg_wall_by_scenario`。
