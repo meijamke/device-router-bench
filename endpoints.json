@@ -1,0 +1,8 @@
+{
+  "_comment": "端点 = (设备, 模型) 组合，是路由器每步真正选择的目标。当前同模型场景：3 设备 × 1 模型(m0) = 3 端点。未来异模型时，给某设备追加 m1 端点即可表达『一设备多模型』。",
+  "endpoints": [
+    {"endpoint_id": "e0", "device_id": "d0", "model_id": "m0"},
+    {"endpoint_id": "e1", "device_id": "d1", "model_id": "m0"},
+    {"endpoint_id": "e2", "device_id": "d2", "model_id": "m0"}
+  ]
+}
