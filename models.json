@@ -1,7 +1,7 @@
 {
   "_comment": "模型配置。model_id=抽象路由键；capability=正确性档位（抽象数字，越大越强，capability 打分用它）；price=成本（CostSave 用）。label 仅人类描述元数据，路由/打分逻辑不得使用。",
   "models": [
-    {"model_id": "m0", "capability": 2, "price_usd_per_mtok": 1.0, "label": "强模型"},
-    {"model_id": "m1", "capability": 1, "price_usd_per_mtok": 0.2, "label": "弱模型"}
+    {"model_id": "m0", "name": "qwen3.6:35b-a3b-q4_K_M", "capability": 2, "price_usd_per_mtok": 1.0, "label": "强模型"},
+    {"model_id": "m1", "name": null, "capability": 1, "price_usd_per_mtok": 0.2, "label": "弱模型"}
   ]
 }

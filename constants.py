@@ -50,6 +50,14 @@ def price_map() -> dict[str, float]:
     return {m["model_id"]: float(m["price_usd_per_mtok"]) for m in load_models()}
 
 
+def model_by_name(name: str) -> str | None:
+    """具体模型名 → 抽象 model_id；找不到返回 None。"""
+    for m in load_models():
+        if name and m.get("name") == name:
+            return m["model_id"]
+    return None
+
+
 def device_by_observable(obs: str) -> str | None:
     """观测值（PAIR UUID 或旧数据 legacy_name）→ 抽象 device_id；找不到返回 None。"""
     for d in load_devices():
