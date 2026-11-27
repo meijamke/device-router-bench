@@ -1,8 +1,0 @@
-{
-  "_comment": "设备池配置。id=抽象路由键；capability=可配置能力偏序（越大越强）；price=CostSave 用。uuid/legacy_name 仅作观测元数据（把实测的 PAIR scheduledOn UUID 或旧数据里的设备名映射回抽象 id），路由逻辑不得使用。",
-  "devices": [
-    {"id": "d0", "capability": 2, "price_usd_per_mtok": 0.50, "label": "设备A", "uuid": "2e80a881-7945-4d87-817c-0a789192d9d2", "legacy_name": "jiuwen"},
-    {"id": "d1", "capability": 2, "price_usd_per_mtok": 0.50, "label": "设备B", "uuid": "63988b33-21c7-4882-ba4c-ef0ee6b4bf02", "legacy_name": "synco"},
-    {"id": "d2", "capability": 1, "price_usd_per_mtok": 0.30, "label": "设备C", "uuid": "f9ba94bb-00a7-4c63-a025-4719eb452674", "legacy_name": "admin"}
-  ]
-}
