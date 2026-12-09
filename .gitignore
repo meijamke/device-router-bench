@@ -1,4 +1,7 @@
-﻿__pycache__/
+__pycache__/
 *.pyc
 *.log
 .env
+
+# 跑测脚本 + 结果（含真凭据/部署配置），不入 public 仓库
+validation/
