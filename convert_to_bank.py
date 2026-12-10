@@ -25,6 +25,8 @@ def convert_case(case: dict, scenario_id: str, benchmark: str) -> list[dict]:
     for i, r in enumerate(log):
         raw = r.get("node") if r.get("node") is not None else r.get("scheduledOn")
         device_id = C.device_by_observable(raw)
+        if device_id is None:  # 顺序匹配未配对的请求，无路由信息，跳过
+            continue
         ep = C.endpoint_by_device(device_id) if device_id else None
         model_id = ep["model_id"] if ep else None
         rows.append({
