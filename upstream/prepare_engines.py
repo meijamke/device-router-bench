@@ -1,4 +1,4 @@
-﻿#!/usr/bin/env python3
+#!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """对齐 Hermes prepare：启动组内引擎、预热模型、校验 /api/ps 驻留。"""
 import paramiko
@@ -34,7 +34,7 @@ def ensure_engine(c, name):
     if "ollama" not in out:
         # admin 有标准 Ollama.app；synco 也尝试标准路径（若失败则 engine:start）
         run(c, 'OLLAMA_HOST="127.0.0.1:11435" OLLAMA_NUM_PARALLEL=1 OLLAMA_MAX_LOADED_MODELS=1 '
-              'OLLAMA_KEEP_ALIVE=30m nohup /Applications/Ollama.app/Contents/Resources/ollama serve '
+              'OLLAMA_KEEP_ALIVE=30m nohup "$HOME/Library/Application Support/Nvidia Corporation/Personal AI Router/engine-bin/ollama/Ollama.app/Contents/Resources/ollama" serve '
               '>/tmp/ollama-11435.log 2>&1 &')
         time.sleep(4)
     # 若仍没起来，synco 用 RPC
