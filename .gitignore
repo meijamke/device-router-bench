@@ -6,6 +6,9 @@ __pycache__/
 # 跑测脚本 + 结果（含真凭据/部署配置），不入 public 仓库
 validation/
 
-# ������ʱ��������
+# 分析产物（临时）
 analysis_noon.json
 device_bank_noon.jsonl
+
+# 用例数据：只入 public/ 公开部分；task/（含 gold/参考答案）本地保留、不入仓
+cases/*/task/

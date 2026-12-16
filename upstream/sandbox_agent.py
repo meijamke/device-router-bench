@@ -28,7 +28,7 @@ DEVICE_LOG = []      # 每次 LLM 调用：{role, turn, node, seconds}
 DEVICE_LOCK = threading.Lock()
 
 SANDBOX_ROOT = Path("D:/async-rbench-sandbox")
-CASES_ROOT = Path("D:/Async-RBench/data/async-rbench/cases")
+CASES_ROOT = Path(__file__).resolve().parent.parent / "cases"   # 用例已归档进本仓 cases/
 API_URL = "http://127.0.0.1:11434/v1/chat/completions"
 MODEL = "qwen3.6:35b-a3b-q4_K_M"
 MAX_TURNS = 40
