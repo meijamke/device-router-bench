@@ -1,7 +1,7 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
   "title": "DeviceRouterBench step-level 行",
-  "description": "每行 = 一次 agent LLM 调用的题面(messages) + 观测(device/model/scheduledOn/seconds/t0)。seconds = 单次调用端到端延迟（原始记录，时间轴与聚合都从它派生）。target_model_id 仅 capability 打分时填，否则 null。可选扩展字段：correct/output（判题结果/输出，null=未判定）、latency_kind/latency_measured/latency_ms/ttft_ms（延迟口径标记）、is_cloud（路由到云）。",
+  "description": "每行 = 一次 agent LLM 调用的题面(messages) + 观测(device/model/scheduledOn/seconds/t0)。seconds = 单次调用端到端延迟（原始记录，时间轴与聚合都从它派生）。target_model_id 仅 capability 打分时填，否则 null。可选扩展字段：correct/output（判题结果/输出，null=未判定）、latency_kind/latency_measured/latency_ms/ttft_ms（延迟口径标记）、is_cloud（路由到云）、is_composite（MoA 复合等无单一设备的步）。device_id/model_id 默认必须是 ^d[0-9]+$/^m[0-9]+$；仅当 is_cloud=true 时两者可为 null，仅当 is_composite=true 时 device_id 可为 null（model_id 仍须 ^m[0-9]+$），见 allOf 约束。",
   "type": "object",
   "required": [
     "id", "benchmark", "instance_id", "scenario_id",
@@ -27,8 +27,8 @@
         "additionalProperties": true
       }
     },
-    "device_id": {"type": "string", "pattern": "^d[0-9]+$"},
-    "model_id": {"type": "string", "pattern": "^m[0-9]+$"},
+    "device_id": {"anyOf": [{"type": "string", "pattern": "^d[0-9]+$"}, {"type": "null"}]},
+    "model_id": {"anyOf": [{"type": "string", "pattern": "^m[0-9]+$"}, {"type": "null"}]},
     "target_model_id": {
       "anyOf": [{"type": "null"}, {"type": "string", "pattern": "^m[0-9]+$"}]
     },
@@ -41,6 +41,27 @@
     "latency_measured": {"type": "boolean"},
     "latency_ms": {"type": "number", "minimum": 0},
     "ttft_ms": {"type": "number", "minimum": 0},
-    "is_cloud": {"type": "boolean"}
-  }
+    "is_cloud": {"type": "boolean"},
+    "is_composite": {"type": "boolean"}
+  },
+  "allOf": [
+    {
+      "if": {
+        "anyOf": [
+          {"properties": {"is_cloud": {"const": true}}, "required": ["is_cloud"]},
+          {"properties": {"is_composite": {"const": true}}, "required": ["is_composite"]}
+        ]
+      },
+      "then": {"properties": {"device_id": {"type": "null"}}},
+      "else": {"properties": {"device_id": {"type": "string", "pattern": "^d[0-9]+$"}}}
+    },
+    {
+      "if": {
+        "properties": {"is_cloud": {"const": true}},
+        "required": ["is_cloud"]
+      },
+      "then": {"properties": {"model_id": {"type": "null"}}},
+      "else": {"properties": {"model_id": {"type": "string", "pattern": "^m[0-9]+$"}}}
+    }
+  ]
 }

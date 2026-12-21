@@ -1,0 +1,15 @@
+{
+  "_comment": "AgentRouter 观测 id → DeviceRouterBench 抽象 id 的映射（属于配置层：这里允许出现「观测名」，即 AgentRouter 轨迹里的设备/画像 id；代码里不得出现这些字面量）。抽象 id 只是占位键，必须与三层配置（devices.json / models.json / endpoints.json）登记一致才算合法端点（W5 端到端统一注册；W3 只交付 adapter + 映射）。",
+  "scenario_id": "s0",
+  "devices": {
+    "device-weak": "d0",
+    "device-medium": "d1",
+    "device-strong": "d2"
+  },
+  "models": {
+    "model:qwen2.5-7b:v1": "m0",
+    "model:qwen2.5-32b:v1": "m1",
+    "model:deepseek-v4.1-flash:v1": "m2",
+    "moa:strong+medium+weak": "m3"
+  }
+}
