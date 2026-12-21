@@ -72,3 +72,11 @@ def endpoint_by_device(device_id: str) -> dict | None:
         if e["device_id"] == device_id:
             return e
     return None
+
+
+def endpoint_by_device_model(device_id: str, model_id: str) -> dict | None:
+    """按 (device_id, model_id) 查端点（一设备多模型时能区分强/弱端点）。"""
+    for e in load_endpoints():
+        if e["device_id"] == device_id and e["model_id"] == model_id:
+            return e
+    return None
