@@ -1,0 +1,9 @@
+{
+  "_comment": "EdgeRouter 观测设备名 → DeviceRouterBench 抽象 id 的映射（配置层：这里允许出现「观测名」jiuwen/synco/admin，即 EdgeRouter 真实代码里的设备名；adapter 代码里不得出现这些字面量）。抽象 id 只是占位键，必须与 devices.json 登记一致（d0/d1/d2）才构成合法端点。model_id 不在此配置：由 device_id 经 endpoints.json 反查得到（同模型 ⇒ m0；cloud 步置 null）。scenario_id 取 scenarios.json 的 eligible 端点集：EdgeRouter 是设备级路由、可路由到全部三台设备 ⇒ s3（e0+e1+e2）。",
+  "scenario_id": "s3",
+  "devices": {
+    "jiuwen": "d0",
+    "synco": "d1",
+    "admin": "d2"
+  }
+}
