@@ -1,0 +1,105 @@
+"""校验 device_schema.json：旧 bank 全量通过、新样例通过、非法字段被拒。
+
+运行方式（仓库根目录）：
+    pytest tests/test_device_schema.py
+"""
+
+import json
+from pathlib import Path
+
+import jsonschema
+import pytest
+
+ROOT = Path(__file__).resolve().parent.parent
+SCHEMA_PATH = ROOT / "device_schema.json"
+BANK_PATH = ROOT / "device_bank.jsonl"
+SAMPLE_PATH = ROOT / "sample_device_bank.jsonl"
+
+
+def load_validator() -> jsonschema.Draft7Validator:
+    schema = json.loads(SCHEMA_PATH.read_text(encoding="utf-8"))
+    return jsonschema.Draft7Validator(schema)
+
+
+def load_rows(path: Path) -> list[dict]:
+    return [
+        json.loads(line)
+        for line in path.read_text(encoding="utf-8").splitlines()
+        if line.strip()
+    ]
+
+
+def minimal_row(**overrides) -> dict:
+    """一条满足 required 的抽象行，用于 negative/optional 用例。"""
+    row = {
+        "id": "t1",
+        "benchmark": "async_rbench",
+        "instance_id": "i0",
+        "scenario_id": "s0",
+        "step_index": 0,
+        "total_steps": 1,
+        "role": "worker",
+        "turn": 0,
+        "messages": [],
+        "device_id": "d0",
+        "model_id": "m0",
+        "scheduledOn": "00000000-0000-0000-0000-000000000000",
+        "seconds": 1.0,
+        "t0": 1.0,
+    }
+    row.update(overrides)
+    return row
+
+
+def test_device_bank_all_rows_pass():
+    validator = load_validator()
+    rows = load_rows(BANK_PATH)
+    assert len(rows) == 7960, f"expected 7960 rows, got {len(rows)}"
+    for row in rows:
+        validator.validate(row)
+
+
+def test_sample_bank_all_rows_pass():
+    validator = load_validator()
+    rows = load_rows(SAMPLE_PATH)
+    assert len(rows) == 4
+    for row in rows:
+        validator.validate(row)
+
+
+def test_new_fields_are_optional():
+    # 不含任何新字段的旧式行仍通过（向后兼容，未新增 required）。
+    load_validator().validate(minimal_row())
+
+
+def test_new_fields_all_set_pass():
+    load_validator().validate(
+        minimal_row(
+            correct=True,
+            output="ok",
+            latency_kind="wall_s",
+            latency_measured=True,
+            latency_ms=1234.5,
+            ttft_ms=87.0,
+            is_cloud=False,
+        )
+    )
+
+
+@pytest.mark.parametrize(
+    "bad",
+    [
+        {"latency_kind": "bogus"},          # 非法枚举值
+        {"latency_kind": 123},              # 枚举字段类型错误
+        {"latency_measured": "yes"},        # bool 字段类型错误
+        {"correct": "yes"},                 # correct 只接受 bool/null
+        {"output": 42},                     # output 只接受 string/null
+        {"latency_ms": -1},                 # 负数越界
+        {"ttft_ms": -0.5},                  # 负数越界
+        {"is_cloud": "true"},               # bool 字段类型错误
+        {"unknown_field": 1},               # additionalProperties:false
+    ],
+)
+def test_negative_cases_rejected(bad):
+    with pytest.raises(jsonschema.ValidationError):
+        load_validator().validate(minimal_row(**bad))
