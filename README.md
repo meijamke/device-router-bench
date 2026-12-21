@@ -72,3 +72,12 @@ python analyze.py --bank device_bank.jsonl --out analysis.json
 ```
 
 输出 `analysis.json` 含：`device_ratio`、`model_ratio`、`agent_device_model_time`、`avg_wall_by_scenario`。
+
+## 测试
+
+```bash
+pip install -r requirements-dev.txt
+pytest tests/test_device_schema.py
+```
+
+校验 `device_schema.json`：`device_bank.jsonl` 全量行进 `jsonschema.validate`，`sample_device_bank.jsonl` 带新字段样例行通过，非法枚举/类型/越界值被拒。

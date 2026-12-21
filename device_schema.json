@@ -1,7 +1,7 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
   "title": "DeviceRouterBench step-level 行",
-  "description": "每行 = 一次 agent LLM 调用的题面(messages) + 观测(device/model/scheduledOn/seconds/t0)。seconds = 单次调用端到端延迟（原始记录，时间轴与聚合都从它派生）。target_model_id 仅 capability 打分时填，否则 null。",
+  "description": "每行 = 一次 agent LLM 调用的题面(messages) + 观测(device/model/scheduledOn/seconds/t0)。seconds = 单次调用端到端延迟（原始记录，时间轴与聚合都从它派生）。target_model_id 仅 capability 打分时填，否则 null。可选扩展字段：correct/output（判题结果/输出，null=未判定）、latency_kind/latency_measured/latency_ms/ttft_ms（延迟口径标记）、is_cloud（路由到云）。",
   "type": "object",
   "required": [
     "id", "benchmark", "instance_id", "scenario_id",
@@ -34,6 +34,13 @@
     },
     "scheduledOn": {"type": "string"},
     "seconds": {"type": "number", "minimum": 0},
-    "t0": {"type": "number"}
+    "t0": {"type": "number"},
+    "correct": {"anyOf": [{"type": "boolean"}, {"type": "null"}]},
+    "output": {"anyOf": [{"type": "string"}, {"type": "null"}]},
+    "latency_kind": {"type": "string", "enum": ["model_ms", "wall_s", "ttft_ms"]},
+    "latency_measured": {"type": "boolean"},
+    "latency_ms": {"type": "number", "minimum": 0},
+    "ttft_ms": {"type": "number", "minimum": 0},
+    "is_cloud": {"type": "boolean"}
   }
 }
