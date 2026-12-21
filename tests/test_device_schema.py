@@ -103,3 +103,32 @@ def test_new_fields_all_set_pass():
 def test_negative_cases_rejected(bad):
     with pytest.raises(jsonschema.ValidationError):
         load_validator().validate(minimal_row(**bad))
+
+
+# ---- device_id / model_id 的 null 兼容（W3：cloud / composite）-----------------
+
+def test_cloud_step_allows_null_device_and_model():
+    load_validator().validate(
+        minimal_row(device_id=None, model_id=None, is_cloud=True)
+    )
+
+
+def test_composite_step_allows_null_device_but_requires_model():
+    load_validator().validate(
+        minimal_row(device_id=None, model_id="m3", is_composite=True)
+    )
+
+
+@pytest.mark.parametrize(
+    "bad",
+    [
+        {"device_id": None},                                          # 非 cloud/composite 时 device_id 不可 null
+        {"model_id": None},                                           # 非 cloud 时 model_id 不可 null
+        {"device_id": None, "model_id": None, "is_composite": True},  # 复合要求 model 非 null
+        {"device_id": "d0", "model_id": None, "is_cloud": True},      # 上云要求 device 也 null
+        {"device_id": None, "model_id": "m3", "is_composite": True, "is_cloud": True},  # 上云+复合矛盾（上云要求 model null）
+    ],
+)
+def test_null_device_model_invalid_outside_cloud_composite(bad):
+    with pytest.raises(jsonschema.ValidationError):
+        load_validator().validate(minimal_row(**bad))
