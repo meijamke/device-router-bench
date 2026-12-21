@@ -46,7 +46,7 @@ def analyze(rows: list[dict]) -> dict:
         "device_ratio": {sid: dict(c) for sid, c in sorted(scenario_device.items())},
         "model_ratio": {sid: dict(c) for sid, c in sorted(scenario_model.items())},
         "agent_device_model_time": {
-            role: {dev: dict(mods) for dev, mods in sorted(d.items())}
+            role: {dev: dict(mods) for dev, mods in sorted(d.items(), key=lambda kv: str(kv[0]))}
             for role, d in sorted(agent_time.items())
         },
         "avg_wall_by_scenario": {

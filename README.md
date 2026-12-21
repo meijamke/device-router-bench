@@ -36,6 +36,22 @@ endpoints.json : [{endpoint_id, device_id, model_id}]                    ← 设
 scenarios.json : [{scenario_id, eligible_endpoint_ids}]                 ← eligible 端点集
 ```
 
+### 统一注册（两个算法，配置驱动）
+
+根配置是**唯一登记处**，两个路由算法各自的全套映射都在这里成立（W5 统一注册）：
+
+| 算法 | 设备抽象 id | 模型抽象 id | 端点（`endpoints.json`） | 场景 | 观测名 → 抽象 id 的映射 |
+|---|---|---|---|---|---|
+| EdgeRouter / PAIR（同模型） | `d0/d1/d2`（jiuwen/synco/admin） | `m0`（唯一） | `e0/e1/e2` = (d0,m0)(d1,m0)(d2,m0) | `s0..s3` | `adapters/edgerouter_map.json` |
+| AgentRouter（异模型） | `d3/d4/d5`（弱/中/强档） | `m1`弱 / `m2`中 / `m0`强 / `m3`MoA 复合 | `e3/e4/e5` = (d3,m1)(d4,m2)(d5,m0) | `s4` | `adapters/agentrouter_map.json` |
+
+要点：
+- 两个算法的设备抽象 id **解耦**（EdgeRouter 用真实设备 `d0/d1/d2`，AgentRouter 用档位设备
+  `d3/d4/d5`），避免同一抽象 id 承载两种语义；
+- 每个 `(device_id, model_id)` 组合都必须登记在 `endpoints.json`（契约「合法 endpoint」硬约束）；
+- 解耦红线：具体设备名/画像名只出现在配置层（`label/uuid/legacy_name` 与 adapter map 的「观测名」列），
+  adapter 代码零硬编码。
+
 ## 数据格式（step-level 行，永远含 device + model）
 
 ```
@@ -48,6 +64,17 @@ scheduledOn(UUID), seconds, t0
 **`seconds` 定义**：单次 LLM 调用的**客户端端到端延迟**（提交请求 → 收到完整响应），
 含设备排队 + 模型生成 + 网络往返；**不含**工具执行时间（两次调用之间的 run_command）。
 聚合时按 **agent × device × model** 三维累加（一设备多模型时"每设备"不够精确）。
+
+**延迟口径标记**（可选字段，区分口径与实测/估算）：
+
+| 字段 | 含义 |
+|---|---|
+| `latency_kind` | 口径枚举：`wall_s`（端到端墙钟，实测）/ `model_ms`（单次模型时延，tokens/tps 估算）/ `ttft_ms`（首 token，当前不可得） |
+| `latency_measured` | `true`=实测；`false`=估算/占位（如 EdgeRouter 的 `seconds` 当前是占位） |
+| `latency_ms` / `ttft_ms` | 并行值（与 `seconds` 并存，供 `model_ms`/`ttft_ms` 口径落点） |
+
+`seconds` 永远是裸的端到端墙钟原始记录；口径与实测/估算由 `latency_kind` + `latency_measured` 标注，
+不新增 required、不删改既有字段（旧 `device_bank.jsonl` 仍通过校验）。
 
 ## 与 Async-ABCD 的关系
 
@@ -73,11 +100,56 @@ python analyze.py --bank device_bank.jsonl --out analysis.json
 
 输出 `analysis.json` 含：`device_ratio`、`model_ratio`、`agent_device_model_time`、`avg_wall_by_scenario`。
 
+### 两层分析（第 1 层 + 第 2 层）
+
+```bash
+# 第 1 层：设备×模型观测（任何场景都做，地基）
+python analyze.py --bank device_bank.jsonl --out analysis.json
+
+# 第 2 层：capability 打分（异模型时叠加）
+python score.py --bank device_bank.jsonl
+```
+
+- 第 2 层三指标：`RowPass`（单步 `correct == True`）、`TrajPass`（一个 instance 全步通过）、
+  `CostSave`（`成本(target_model_id) − 成本(model_id)`，用 `models.json` 的占位价）。
+- `target_model_id` 先由降级验证回填：`score.label_target_model`（最便宜且 `correct` 的候选）
+  配合 `score.fill_target_model(rows, candidates_by_instance)`（对应 W5 端到端打通）。
+- **同模型退化**：数据里 model 与 target 合并后只唯一一种模型时 `score()` 返回 `None`，不把同模型数据当 capability 打分。
+
+### adapter 契约 + 用法（把路由算法轨迹转成 device_bank 行）
+
+统一接口见 `adapters/contract.py`（`TrajectoryProducerAdapter` Protocol + 5 条硬约束）。
+两个算法各自一个 adapter，只产出同一份 `device_bank.jsonl` step 行，不共用一个类继承体系：
+
+```bash
+# AgentRouter（device_trajectory.step_to_dict 的 JSONL）
+python -m adapters.agentrouter_adapter --input agentrouter_steps.jsonl --output device_bank.jsonl
+
+# EdgeRouter（RoutingDecision + DeviceLogRow + Step 的 JSONL）
+python -m adapters.edgerouter_adapter --input edgerouter_steps.jsonl --output device_bank.jsonl
+```
+
+### 如何加一个新路由算法
+
+1. **登记配置**：把新算法的设备/模型抽象 id 加进 `models.json`/`devices.json`，其
+   `(device_id, model_id)` 组合加进 `endpoints.json`，可路由的端点集加进 `scenarios.json`。
+2. **写映射**：新建 `adapters/<alg>_map.json`，把该算法的「观测名 → 抽象 id」写进配置层
+   （具体名只在这里出现，不进代码）。
+3. **写 adapter**：实现 `TrajectoryProducerAdapter` 的 `convert_step`（观测 → device_bank 行，
+   过 `device_schema.json`，cloud/composite 如实标 `is_cloud`/`is_composite` + null 设备/模型）。
+4. **验证**：仿照 `tests/test_e2e_smoke.py` 跑通 `adapter → schema → analyze → score`。
+
 ## 测试
 
 ```bash
 pip install -r requirements-dev.txt
-pytest tests/test_device_schema.py
+pytest tests
 ```
 
-校验 `device_schema.json`：`device_bank.jsonl` 全量行进 `jsonschema.validate`，`sample_device_bank.jsonl` 带新字段样例行通过，非法枚举/类型/越界值被拒。
+- `test_device_schema.py`：`device_bank.jsonl`（7960 行）全量过 `jsonschema.validate`，
+  `sample_device_bank.jsonl` 带新字段样例行通过，非法枚举/类型/越界值被拒。
+- `test_score.py`：`label_target_model` / RowPass / TrajPass / CostSave / `fill_target_model` + 同模型退化边界。
+- `test_agentrouter_adapter.py` / `test_edgerouter_adapter.py`：三类 Selection / 三 action 映射 + 输出行过 schema。
+- `test_e2e_smoke.py`：两算法小样 fixtures 跑通 `adapter → schema → analyze → score`（W5 端到端）。
+
+三轴对比口径与结果见 [`docs/三轴对比-质量成本延迟.md`](docs/三轴对比-质量成本延迟.md) 与 [`docs/三轴对比结果.json`](docs/三轴对比结果.json)。

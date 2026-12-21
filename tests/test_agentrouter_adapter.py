@@ -62,8 +62,9 @@ def make_step(**overrides) -> dict:
 
 def test_single_model_hit_maps_device_model_and_latency():
     row = AgentRouterAdapter().convert_step(make_step())
-    assert row["device_id"] == "d0"
-    assert row["model_id"] == "m0"
+    # W5 统一注册：device-weak→d3、model:qwen2.5-7b:v1（弱档）→m1。
+    assert row["device_id"] == "d3"
+    assert row["model_id"] == "m1"
     assert row["is_cloud"] is False
     assert row["is_composite"] is False
     assert row["scheduledOn"] == "device-weak"

@@ -171,6 +171,39 @@ def test_score_no_instance_id_trajpass_empty():
     assert r["TrajPass"]["rate"] is None
 
 
+# ---- fill_target_model（W5 端到端回填）----------------------------------------
+
+def test_fill_target_model_cheapest_correct_per_instance():
+    rows = [
+        {"instance_id": "i0", "model_id": "m0", "target_model_id": None},
+        {"instance_id": "i0", "model_id": "m0", "target_model_id": None},
+        {"instance_id": "i1", "model_id": "m0", "target_model_id": None},
+    ]
+    candidates = {
+        "i0": [{"model_id": "m0", "correct": True}, {"model_id": "m1", "correct": True}],
+        "i1": [{"model_id": "m0", "correct": True}, {"model_id": "m1", "correct": False}],
+    }
+    S.fill_target_model(rows, candidates, PRICES)
+    # i0：m1 更便宜且正确 → target=m1；i1：只有 m0 正确 → target=m0。
+    assert rows[0]["target_model_id"] == "m1"
+    assert rows[1]["target_model_id"] == "m1"
+    assert rows[2]["target_model_id"] == "m0"
+
+
+def test_fill_target_model_no_correct_candidate_keeps_none():
+    rows = [{"instance_id": "i0", "model_id": "m0", "target_model_id": None}]
+    S.fill_target_model(rows, {"i0": [{"model_id": "m0", "correct": None}]}, PRICES)
+    assert rows[0]["target_model_id"] is None
+    # 未知 instance 不影响，也不崩。
+    S.fill_target_model(rows, {"i9": [{"model_id": "m0", "correct": True}]}, PRICES)
+    assert rows[0]["target_model_id"] is None
+
+
+def test_fill_target_model_returns_same_list():
+    rows = [{"instance_id": "i0", "model_id": "m0", "target_model_id": None}]
+    assert S.fill_target_model(rows, {}) is rows
+
+
 # ---- constants 端点查询 helper ----------------------------------------------
 
 def test_endpoint_by_device_model():

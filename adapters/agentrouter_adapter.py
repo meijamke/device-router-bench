@@ -57,7 +57,7 @@ DEFAULT_MAP_PATH = BASE / "agentrouter_map.json"
 # 轨迹不携带的字段的「如实说明缺省取法」（见模块 docstring）：
 DEFAULT_ROLE = "user"              # DeviceTrajectoryStep 无 DAG 角色 → 归因到 user 输入侧
 DEFAULT_BENCHMARK = "agentrouter"  # step.benchmark 为空时的占位
-DEFAULT_SCENARIO = "s0"            # 配置缺失时的兜底占位（轨迹不携带场景）
+DEFAULT_SCENARIO = "s4"            # 配置缺失时的兜底占位（AgentRouter 异模型全端点场景）
 
 
 def _read_map(path: pathlib.Path) -> dict:
