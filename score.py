@@ -85,6 +85,28 @@ def cost_save(row, prices=None) -> float | None:
     return c_target - c_actual
 
 
+def fill_target_model(rows, candidates_by_instance, prices=None):
+    """降级验证回填 ``target_model_id``（W5 端到端打通）。
+
+    ``candidates_by_instance``: ``{instance_id: [{model_id, correct}, ...]}``，即
+    answer_table 按 instance 聚合的「每模型是否正确」候选集（真实实现按 prefix 更细
+    粒度；smoke/降级验证用 instance 粒度，同一 instance 内所有步共享同一 target）。
+
+    每个 instance 的 target = :func:`label_target_model`（最便宜且 ``correct is True``
+    的候选）。无候选、或无 ``correct is True`` 候选时该 instance 的 ``target_model_id``
+    保持 ``None``（不猜）。原地修改 ``rows`` 并返回（便于链式调用后直接喂 ``score``）。
+    """
+    target_by_iid = {
+        iid: label_target_model(cands, prices)
+        for iid, cands in candidates_by_instance.items()
+    }
+    for r in rows:
+        iid = r.get("instance_id")
+        if iid is not None and iid in target_by_iid:
+            r["target_model_id"] = target_by_iid[iid]
+    return rows
+
+
 def score(rows, prices=None):
     """对 step 行做第 2 层打分；同模型（唯一 model）时返回 None（退化不输出）。
 

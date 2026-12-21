@@ -1,0 +1,39 @@
+{
+  "_comment": "W5 端到端 smoke 结果（fixtures: tests/fixtures/agentrouter_steps.jsonl / edgerouter_steps.jsonl，跑通 adapter → device_schema → analyze(第1层) → score(第2层)）。口径与 docs/审视-对比口径具体化与第2层打分.md 一致：质量=TrajPass/RowPass（第2层，异模型才有）+ CostSave（占位价）；成本=models.json 的 price_usd_per_mtok 占位值（非真实货币成本）；延迟 wall_s 实测、model_ms 估算、ttft_ms 不可得。",
+  "agentrouter": {
+    "scenario": "s4",
+    "hetero_model": true,
+    "analysis": {
+      "device_ratio": {"s4": {"d3": 2, "d4": 1, "d5": 2, "null": 2}},
+      "model_ratio": {"s4": {"m0": 2, "m1": 2, "m2": 1, "m3": 1, "null": 1}},
+      "agent_device_model_time": {
+        "user": {
+          "null": {"m3": 3.0, "null": 1.5},
+          "d3": {"m1": 3.8},
+          "d4": {"m2": 1.2},
+          "d5": {"m0": 1.85}
+        }
+      },
+      "avg_wall_by_scenario": {"s4": 13.7}
+    },
+    "score": {
+      "RowPass": {"pass": 5, "total": 7, "rate": 0.7143},
+      "TrajPass": {"pass": 3, "total": 5, "rate": 0.6},
+      "CostSave": {"total": -1.6, "n": 5, "mean": -0.32}
+    }
+  },
+  "edgerouter": {
+    "scenario": "s3",
+    "hetero_model": false,
+    "analysis": {
+      "device_ratio": {"s3": {"d0": 1, "d1": 1, "d2": 1, "null": 1}},
+      "model_ratio": {"s3": {"m0": 3, "null": 1}},
+      "agent_device_model_time": {
+        "coder": {"d1": {"m0": 0.8}},
+        "planner": {"null": {"null": 0.0}, "d0": {"m0": 1.0}, "d2": {"m0": 1.2}}
+      },
+      "avg_wall_by_scenario": {"s3": 1.6}
+    },
+    "score": null
+  }
+}

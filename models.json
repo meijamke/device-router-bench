@@ -1,7 +1,9 @@
 {
-  "_comment": "模型配置。model_id=抽象路由键；capability=正确性档位；price=成本；label/note 仅人类描述元数据。⚠️ capability 与 price 当前为占位符：2/1 仅表达 m0>m1 的相对排序（绝对值无意义），1.0/0.2 非真实价格——均待异模型场景确定真实模型后回填（正确率 tier + 真实单价）。路由/打分逻辑只用 model_id + capability + price，不用 label/note。",
+  "_comment": "模型配置（统一注册）。model_id=抽象能力档位；capability=正确性档位（1弱<2中<3强，MoA 复合与强同档=3）；price_usd_per_mtok=成本占位。⚠️ name/capability/price 均为占位：capability 1/2/3 仅表达 弱<中<强 的相对排序（绝对值无意义），价格 0.2/0.5/1.0 非真实单价——待异模型场景确定真实模型后回填（正确率 tier + 真实单价）。路由/打分逻辑只用 model_id + price（CostSave），质量（RowPass/TrajPass）用数据里的 correct，不用 label/note/name。W5 统一注册：m0 强档同时承载 EdgeRouter/PAIR 的 qwen3.6:35b 与 AgentRouter 强档 deepseek-v4.1-flash（抽象 id 是档位，不是具体模型）；m2 中档、m3 MoA 复合为 AgentRouter 新增档。",
   "models": [
-    {"model_id": "m0", "name": "qwen3.6:35b-a3b-q4_K_M", "capability": 2, "price_usd_per_mtok": 1.0, "label": "强模型", "note": "当前真实部署"},
-    {"model_id": "m1", "name": null, "capability": 1, "price_usd_per_mtok": 0.2, "label": "弱模型", "note": "未来占位，模型名/单价待定"}
+    {"model_id": "m0", "name": "qwen3.6:35b-a3b-q4_K_M", "capability": 3, "price_usd_per_mtok": 1.0, "label": "强模型", "note": "强档：当前真实部署（EdgeRouter/PAIR 同模型场景）；AgentRouter 强档 deepseek-v4.1-flash 亦映射到此档"},
+    {"model_id": "m1", "name": null, "capability": 1, "price_usd_per_mtok": 0.2, "label": "弱模型", "note": "弱档：占位（AgentRouter 弱档 qwen2.5-7b 映射到此档）"},
+    {"model_id": "m2", "name": null, "capability": 2, "price_usd_per_mtok": 0.5, "label": "中模型", "note": "中档：占位（AgentRouter 中档 qwen2.5-32b 映射到此档）"},
+    {"model_id": "m3", "name": null, "capability": 3, "price_usd_per_mtok": 1.2, "label": "MoA 复合", "note": "复合画像（AgentRouter MoA，无单一设备，is_composite=true）；capability/price 占位"}
   ]
 }

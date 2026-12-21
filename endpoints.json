@@ -1,8 +1,11 @@
 {
-  "_comment": "端点 = (设备, 模型) 组合，是路由器每步真正选择的目标。当前同模型场景：3 设备 × 1 模型(m0) = 3 端点。未来异模型时，给某设备追加 m1 端点即可表达『一设备多模型』。",
+  "_comment": "端点 = (设备, 模型) 组合，是路由器每步真正选择的目标。W5 统一注册：e0/e1/e2 = EdgeRouter/PAIR 同模型场景（3 设备 × m0）；e3/e4/e5 = AgentRouter 异模型场景（弱档 d3×m1、中档 d4×m2、强档 d5×m0）。两个算法的 (device, model) 组合都登记在此，满足契约『合法 endpoint』硬约束（edge 同模型反查 constant 仍返回 m0）。",
   "endpoints": [
     {"endpoint_id": "e0", "device_id": "d0", "model_id": "m0"},
     {"endpoint_id": "e1", "device_id": "d1", "model_id": "m0"},
-    {"endpoint_id": "e2", "device_id": "d2", "model_id": "m0"}
+    {"endpoint_id": "e2", "device_id": "d2", "model_id": "m0"},
+    {"endpoint_id": "e3", "device_id": "d3", "model_id": "m1"},
+    {"endpoint_id": "e4", "device_id": "d4", "model_id": "m2"},
+    {"endpoint_id": "e5", "device_id": "d5", "model_id": "m0"}
   ]
 }

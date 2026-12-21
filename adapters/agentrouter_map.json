@@ -1,15 +1,15 @@
 {
-  "_comment": "AgentRouter 观测 id → DeviceRouterBench 抽象 id 的映射（属于配置层：这里允许出现「观测名」，即 AgentRouter 轨迹里的设备/画像 id；代码里不得出现这些字面量）。抽象 id 只是占位键，必须与三层配置（devices.json / models.json / endpoints.json）登记一致才算合法端点（W5 端到端统一注册；W3 只交付 adapter + 映射）。",
-  "scenario_id": "s0",
+  "_comment": "AgentRouter 观测 id → DeviceRouterBench 抽象 id 的映射（属于配置层：这里允许出现「观测名」，即 AgentRouter 轨迹里的设备/画像 id；代码里不得出现这些字面量）。W5 统一注册：设备观测 device-weak/medium/strong 映射到独立抽象设备 d3/d4/d5（与 EdgeRouter/PAIR 的 d0/d1/d2=jiuwen/synco/admin 解耦，避免同一抽象 id 承载两种语义）；画像观测映射到能力档位 m1(弱)/m2(中)/m0(强)/m3(MoA 复合)，与 models.json 的 capability/price 排序一致。所有 (device, model) 组合均已在 endpoints.json 登记（d3×m1、d4×m2、d5×m0），满足『合法 endpoint』硬约束。",
+  "scenario_id": "s4",
   "devices": {
-    "device-weak": "d0",
-    "device-medium": "d1",
-    "device-strong": "d2"
+    "device-weak": "d3",
+    "device-medium": "d4",
+    "device-strong": "d5"
   },
   "models": {
-    "model:qwen2.5-7b:v1": "m0",
-    "model:qwen2.5-32b:v1": "m1",
-    "model:deepseek-v4.1-flash:v1": "m2",
+    "model:qwen2.5-7b:v1": "m1",
+    "model:qwen2.5-32b:v1": "m2",
+    "model:deepseek-v4.1-flash:v1": "m0",
     "moa:strong+medium+weak": "m3"
   }
 }
