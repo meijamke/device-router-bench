@@ -19,8 +19,8 @@ DeviceRouterBench 的 ``device_bank.jsonl`` step 行，每行过 ``device_schema
 | ``role``       | 缺省：轨迹无 DAG 角色 → ``"user"``（如实说明，见下）                      |
 | ``turn``       | 缺省：轨迹无 turn → ``step_index + 1``（1-based 步号，如实说明）          |
 | ``messages``   | ``step.context``（组装好的前缀文本）→ 单条 user 消息                      |
-| ``device_id``  | ``selected_device_id``（如 ``device-weak``）→ 经配置映射到 ``d?``         |
-| ``model_id``   | ``selected_model_id``（如 ``model:qwen2.5-7b:v1`` / 复合画像）→ 映射 ``m?`` |
+| ``device_id``  | ``selected_device_id``（观测设备名，具体值见映射配置）→ 经配置映射到 ``d?``   |
+| ``model_id``   | ``selected_model_id``（单模型/复合画像观测名，具体值见映射配置）→ 映射 ``m?`` |
 | ``target_model_id`` | 恒 ``null``（第 2 层降级验证外填；score.py 已出 target 逻辑，端到端回填走 W5）|
 | ``scheduledOn``| ``selected_device_id`` 原始观测名（cloud/复合无单设备 → 空串）            |
 | ``seconds``    | ``observations[selected_model_id].end_to_end_latency_ms / 1000``          |
