@@ -47,7 +47,7 @@
 
 ## 阶段 3：转换
 
-### 3.1 convert_to_bank.py
+### 3.1 adapters/convert_to_bank.py
 - 动作：把 device_log 重排成 step-level 行（参数化 --input-dir/--scenario-map/--devices/--models/--endpoints）。
 - 验收：行数=总条数；每行过 schema；设备/模型→抽象 id。
 

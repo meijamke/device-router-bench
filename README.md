@@ -92,13 +92,15 @@ scheduledOn(UUID), seconds, t0
 
 ```bash
 # 1) 旧 h-*.json → step-level 行
-python convert_to_bank.py --input-dir D:/PAIR测试全量说明/Async-ABCD/ABCD --output device_bank.jsonl
+python -m adapters.convert_to_bank --input-dir D:/PAIR测试全量说明/Async-ABCD/ABCD --output device_bank.jsonl
 
 # 2) 设备×模型观测分析（设备占比 / 每 agent×device×model 耗时 / 墙钟）
 python analyze.py --bank device_bank.jsonl --out analysis.json
 ```
 
 输出 `analysis.json` 含：`device_ratio`、`model_ratio`、`agent_device_model_time`、`avg_wall_by_scenario`。
+
+> **PAIR 旧 `device_log` 没有轨迹（messages 为空）**：`h-*.json` 的 `device_log` 每行只有 `role / turn / seconds / t0 / seq / node` 六个字段（无 messages，也没有轨迹文件）。`convert_to_bank` 取 `messages: r.get("messages") or []` → 旧数据 step 行 `messages` 全是 `[]`（其 docstring 也写「messages 旧数据为空」）。要拿 router-visible 前缀（轨迹）需重跑时由 `adapter.py` 的 monkeypatch 采 `PREFIX_LOG`（目前尚未回接 convert）。
 
 ### 两层分析（第 1 层 + 第 2 层）
 

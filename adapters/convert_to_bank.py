@@ -12,7 +12,7 @@ import json
 import pathlib
 import sys
 
-BASE = pathlib.Path(__file__).resolve().parent
+BASE = pathlib.Path(__file__).resolve().parent.parent  # 仓库根目录（本文件在 adapters/ 下）
 sys.path.insert(0, str(BASE))
 
 import constants as C  # noqa: E402
