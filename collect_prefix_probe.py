@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""适配器：monkeypatch 包装 upstream\\sandbox_agent.py 的 llm()，捕获 messages + model。
+"""采集期 prefix probe（原名 adapter.py）：monkeypatch 包装 upstream\\sandbox_agent.py 的 llm()，捕获 messages + model。
 
 只作用于 upstream 副本，不碰 Async-ABCD。用于未来重跑 agent 时补采 router-visible 前缀。
 设备观测（node/seconds/t0）仍由 sandbox_agent 的 DEVICE_LOG 提供，转换阶段再映射成抽象 id。
