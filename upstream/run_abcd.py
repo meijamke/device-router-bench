@@ -9,7 +9,7 @@ import sys
 import time
 from collections import Counter
 
-sys.path.insert(0, "D:/PAIR测试全量说明/Async-test")
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))  # 用 upstream/ 本地副本（不 import Async-test 原脚本）
 from sandbox_agent import run_case_dag, SANDBOX_ROOT
 from prepare_engines import ssh, ensure_engine, warmup_verify
 
