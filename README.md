@@ -100,7 +100,7 @@ python analyze.py --bank device_bank.jsonl --out analysis.json
 
 输出 `analysis.json` 含：`device_ratio`、`model_ratio`、`agent_device_model_time`、`avg_wall_by_scenario`。
 
-> **PAIR 旧 `device_log` 没有轨迹（messages 为空）**：`h-*.json` 的 `device_log` 每行只有 `role / turn / seconds / t0 / seq / node` 六个字段（无 messages，也没有轨迹文件；此路径为 legacy PAIR-only）。`convert_to_bank` 取 `messages: r.get("messages") or []` → 旧数据 step 行 `messages` 全是 `[]`（其 docstring 也写「messages 旧数据为空」）。要拿 router-visible 前缀（轨迹）需重跑时由 `collect_prefix_probe.py` 的 monkeypatch 采 `PREFIX_LOG`（目前尚未回接 convert）。
+> **PAIR 旧 `device_log` 没有轨迹（messages 为空）**：`h-*.json` 的 `device_log` 每行只有 `role / turn / seconds / t0 / seq / node` 六个字段（无 messages）。**根因**：PAIR 是网关路由（部署在网关上），不在我们的 `sandbox_agent` 里跑 → 它不记录 prompt 前缀，只能拿到路由日志。`convert_to_bank` 取 `messages: r.get("messages") or []` → step 行 `messages` 全是 `[]`。`collect_prefix_probe.py` 的 monkeypatch 只对我们自己在 `sandbox_agent` 上重跑时有效（可采 `PREFIX_LOG`），不是 PAIR 网关日志的补采手段。此路径为 legacy PAIR-only；`device_log` 足以做第 1 层观测（设备占比/耗时/墙钟）。
 
 ### 两层分析（第 1 层 + 第 2 层）
 

@@ -3,7 +3,7 @@
 """legacy PAIR-only：把旧 h-*.json 的 device_log 重排成 DeviceRouterBench 的 step-level 行。
 
 零硬编码：输入目录 / 场景映射 / 输出全走参数；设备名经 devices.json legacy_name 映射回抽象 id，
-模型经端点映射（同模型时统一 m0）。messages 旧数据为空（未来由 collect_prefix_probe 补采）。**legacy PAIR-only**：仅适用于 PAIR 同模型旧数据；异模型 / 一设备多模型走 adapters/*_adapter.py。
+模型经端点映射（同模型时统一 m0）。messages 旧数据为空（PAIR 网关只产日志、无轨迹）。**legacy PAIR-only**：仅适用于 PAIR 同模型旧数据；异模型 / 一设备多模型走 adapters/*_adapter.py。
 """
 from __future__ import annotations
 
