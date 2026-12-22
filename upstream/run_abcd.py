@@ -10,7 +10,7 @@ import time
 from collections import Counter
 
 sys.path.insert(0, "D:/PAIR测试全量说明/Async-test")
-from sandbox_agent import run_case_dag, set_pair_order, SANDBOX_ROOT
+from sandbox_agent import run_case_dag, SANDBOX_ROOT
 from prepare_engines import ssh, ensure_engine, warmup_verify
 
 CASES = "D:/PAIR测试全量说明/Async-test/cases20.txt"
@@ -79,7 +79,6 @@ def run_p1p2(group):
 
 def run_h(group, out_dir):
     print("==== H 组 %s（20 case，顺序匹配 sandbox agent）====" % group, flush=True)
-    set_pair_order()
     cases = [l.strip() for l in open(CASES, encoding="utf-8") if l.strip()]
     results = []
     for i, cid in enumerate(cases, 1):

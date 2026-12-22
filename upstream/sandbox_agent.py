@@ -16,15 +16,12 @@ import subprocess
 import sys
 import urllib.request
 from pathlib import Path
-import http.client
 import threading
 import time
-from urllib.parse import urlparse
 
-from async_rebench_recorder import daemon_jobs, jobkey, JIUWEN, PAIR_UUID
+from async_rebench_recorder import daemon_jobs, PAIR_UUID
 
-ADMISSION = threading.Lock()
-DEVICE_LOG = []      # 每次 LLM 调用：{role, turn, node, seconds}
+DEVICE_LOG = []      # 每次 LLM 调用：{role, turn, node, seconds, t0, seq}
 DEVICE_LOCK = threading.Lock()
 
 SANDBOX_ROOT = Path("D:/async-rbench-sandbox")
@@ -32,27 +29,9 @@ CASES_ROOT = Path(__file__).resolve().parent.parent / "cases"   # 用例已归�
 API_URL = "http://127.0.0.1:11434/v1/chat/completions"
 MODEL = "qwen3.6:35b-a3b-q4_K_M"
 MAX_TURNS = 40
-DIRECT_NODE = None   # None=PAIR 模式(admission)；"synco"/"admin"=直连单设备
-ORDER_MODE = False   # True=顺序匹配模式（不串行、perf_counter 记提交顺序）
 ORDER_SEQ = 0
 ORDER_LOCK = threading.Lock()
 
-
-def set_direct(node: str):
-    """切换到直连单设备模式（node="synco" 或 "admin"）。"""
-    global API_URL, DIRECT_NODE, ORDER_MODE
-    DIRECT_NODE = node
-    ORDER_MODE = False
-    API_URL = {"synco": "http://127.0.0.1:11839/v1/chat/completions",
-               "admin": "http://127.0.0.1:11836/v1/chat/completions"}[node]
-
-
-def set_pair_order():
-    """切换到顺序匹配模式：经 PAIR、不串行、perf_counter 记顺序、跑完后按 createdAt 配对。"""
-    global DIRECT_NODE, ORDER_MODE, API_URL
-    DIRECT_NODE = None
-    ORDER_MODE = True
-    API_URL = "http://127.0.0.1:11434/v1/chat/completions"
 
 SYSTEM_PROMPT = (
     "你是一个在沙盒环境中执行任务的 agent。工作目录在沙盒内。\n"
@@ -188,58 +167,22 @@ def execute_tool(case_id: str, name: str, args_json: str):
 
 
 def llm(messages, tools, role="", turn=0):
+    """顺序匹配模式：经 PAIR 并发提交，记提交序号 seq，跑完后按 createdAt 配 node。"""
     payload = {"model": MODEL, "messages": messages, "tools": tools,
                "temperature": 0, "reasoning_effort": "none", "stream": False}
     body = json.dumps(payload).encode()
     t0 = time.time()
-    if DIRECT_NODE:
-        # 直连单设备：无 admission，node 固定
-        req = urllib.request.Request(API_URL, data=body, headers={"Content-Type": "application/json"})
-        with urllib.request.urlopen(req, timeout=600) as resp:
-            data = json.loads(resp.read().decode())
-        dt = time.time() - t0
-        with DEVICE_LOCK:
-            DEVICE_LOG.append({"role": role, "turn": turn, "node": DIRECT_NODE,
-                               "seconds": round(dt, 2), "t0": round(t0, 1)})
-        return data
-    if ORDER_MODE:
-        # 顺序匹配模式：经 PAIR、不串行、记提交顺序 seq，跑完后按 createdAt 配对
-        global ORDER_SEQ
-        with ORDER_LOCK:
-            ORDER_SEQ += 1
-            seq = ORDER_SEQ
-        req = urllib.request.Request(API_URL, data=body, headers={"Content-Type": "application/json"})
-        with urllib.request.urlopen(req, timeout=600) as resp:
-            data = json.loads(resp.read().decode())
-        dt = time.time() - t0
-        with DEVICE_LOCK:
-            DEVICE_LOG.append({"role": role, "turn": turn, "seconds": round(dt, 2),
-                               "t0": round(t0, 1), "seq": seq})
-        return data
-    u = urlparse(API_URL)
-    t0 = time.time()
-    with ADMISSION:                                  # 串行化提交 + job 增量（精确采 scheduledOn）
-        known = {jobkey(j) for j in daemon_jobs()}
-        conn = http.client.HTTPConnection(u.hostname, u.port or 80, timeout=600)
-        conn.request("POST", u.path, body, {"Content-Type": "application/json"})
-        node = None
-        for _ in range(120):
-            time.sleep(0.05)
-            added = [j for j in daemon_jobs()
-                     if jobkey(j) not in known
-                     and j.get("originatedFrom") == JIUWEN
-                     and j.get("engine") == "ollama"
-                     and j.get("model") == MODEL]
-            if len(added) == 1:
-                node = PAIR_UUID.get(added[0].get("scheduledOn"))
-                break
-            if len(added) > 1:
-                break
-    resp = conn.getresponse()                        # 响应等待在锁外（并发执行）
-    data = json.loads(resp.read().decode())
+    global ORDER_SEQ
+    with ORDER_LOCK:                                  # 只取号，不串行化请求
+        ORDER_SEQ += 1
+        seq = ORDER_SEQ
+    req = urllib.request.Request(API_URL, data=body, headers={"Content-Type": "application/json"})
+    with urllib.request.urlopen(req, timeout=600) as resp:
+        data = json.loads(resp.read().decode())
     dt = time.time() - t0
     with DEVICE_LOCK:
-        DEVICE_LOG.append({"role": role, "turn": turn, "node": node, "seconds": round(dt, 2), "t0": round(t0, 1)})
+        DEVICE_LOG.append({"role": role, "turn": turn, "seconds": round(dt, 2),
+                           "t0": round(t0, 1), "seq": seq})
     return data
 
 
@@ -337,11 +280,9 @@ def run_case_dag(case_id: str):
     print("milestones DAG: %s" % (" -> ".join(dag_order)))
 
     DEVICE_LOG.clear()
-    before_max = 0
-    if ORDER_MODE:
-        jobs = daemon_jobs()
-        before_max = max((int(j.get("id", 0) or 0) for j in jobs), default=0)
-        print("[order-match] 顺序匹配模式，提交前 job 最大 id=%d" % before_max, flush=True)
+    jobs = daemon_jobs()
+    before_max = max((int(j.get("id", 0) or 0) for j in jobs), default=0)
+    print("[order-match] 顺序匹配模式，提交前 job 最大 id=%d" % before_max, flush=True)
     results = {}
     with concurrent.futures.ThreadPoolExecutor(max_workers=len(workstreams) or 1) as ex:
         futs = {ex.submit(run_agent, case_id, ws.get("task", ""), MAX_TURNS, ws.get("id", "")): ws.get("id", "")
@@ -359,8 +300,7 @@ def run_case_dag(case_id: str):
     final = run_agent(case_id, synth_task, max_turns=100, role="main")
     print("=== 主 agent 汇总（turns=%d stopped=%s）===" % (final["turns"], final["stopped_by"]))
     print(final["answer"] or "(无)")
-    if ORDER_MODE:
-        match_nodes_by_order(before_max)
+    match_nodes_by_order(before_max)
     report_device_log()
     # 保存每轮 LLM 调用的设备+耗时（供 timeline 画图）
     save_path = SANDBOX_ROOT / (case_id + "-device-log.json")
@@ -395,7 +335,7 @@ def report_device_log():
         if r.get("node"):
             agg[r["role"] or "?"][r["node"]] += r["seconds"]
             cnt[r["role"] or "?"][r["node"]] += 1
-    title = "admission 精确采" if not ORDER_MODE else "顺序匹配采"
+    title = "顺序匹配采"
     print("\n=== 每个 agent 在各设备上的耗时（%s scheduledOn）===" % title)
     for role in sorted(agg):
         parts = ["%s %d次 %.1fs" % (n, cnt[role][n], agg[role][n]) for n in sorted(agg[role])]
