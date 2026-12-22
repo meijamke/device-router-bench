@@ -1,7 +1,7 @@
 # DeviceRouterBench — 开发步骤（统一数据 + 两层分析）
 
 原则：每小步 = 原子动作 + 输入/输出 + 验收 + 依赖；**每步改完 git 提交**。
-本仓独立，只读 Async-ABCD；脚本拷贝到 `upstream\` 再改，禁碰 Async-ABCD。
+本仓自包含；历史 Async-ABCD 数据已归档 `data/legacy_pair/`，脚本副本在 `upstream/` 里改。
 
 ## 阶段 0：配置（模型/设备/端点/场景）
 
@@ -80,4 +80,4 @@
 
 1. 代码/配置不出现具体设备名、型号、组名字母；capability 是抽象数字（挂在 model 上）。
 2. model/device/endpoint/场景/路径/case 名全走配置或参数。
-3. 只读 Async-ABCD；脚本只在 upstream 副本里改。
+3. 自包含数据在 data/legacy_pair/；脚本只在 upstream 副本里改。

@@ -58,7 +58,7 @@ capability 打分只在模型有正确率差异时才有意义（同模型时"�
 
 ## 8. 工程约束（红线）
 
-1. 独立 git 仓，只读 Async-ABCD；脚本拷贝到 `upstream\` 再改，不碰 Async-ABCD。
+1. 独立 git 仓，自包含：历史 Async-ABCD 数据已归档 `data/legacy_pair/`（不再读外部路径）；采集脚本副本在 `upstream/` 里改。
 2. 每个小步改完就 git commit（版本管理、可回溯）。
 3. 解耦：代码/配置不含具体设备名/型号/组名；model/device/endpoint/场景/路径全走配置。
 4. 数据格式永远含 `device_id` + `model_id`（同模型时 model 也是常量，不省略）。
