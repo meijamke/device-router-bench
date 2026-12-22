@@ -1,20 +1,22 @@
-﻿#!/usr/bin/env python3
+#!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""A/B/C/D 正式测试：顺序匹配（不串行）+ eligible 节点控制 + 全部经 PAIR 11434。"""
+"""A/B/C/D 正式测试（H 组）：顺序匹配（不串行）+ eligible 节点控制 + 全部经 PAIR 11434。
+
+数据内置：data/legacy_pair/cases20.txt；输出到 runs/abcd/。P1/P2 的 runner/bank 未纳入本仓。
+"""
 import json
 import pathlib
 import shutil
-import subprocess
 import sys
 import time
 from collections import Counter
 
-sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))  # 用 upstream/ 本地副本（不 import Async-test 原脚本）
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))  # 用 upstream/ 本地副本
 from sandbox_agent import run_case_dag, SANDBOX_ROOT
 from prepare_engines import ssh, ensure_engine, warmup_verify
 
-CASES = "D:/PAIR测试全量说明/Async-test/cases20.txt"
-VENV = "D:/Async-RBench/.venv/Scripts/python.exe"
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+CASES = ROOT / "data" / "legacy_pair" / "cases20.txt"
 NODE_META = [("jiuwen", "192.168.x.x", "jiuwen", "REDACTED"),
              ("synco", "192.168.x.x", "synco", "REDACTED"),
              ("admin", "192.168.x.x", "admin", "REDACTED")]
@@ -67,16 +69,6 @@ def set_eligible(keep):
             stop_engine(n)
 
 
-def run_p1p2(group):
-    print("==== P1/P2 组 %s（经 PAIR 11434）====" % group, flush=True)
-    subprocess.run([
-        VENV, "D:/PAIR测试全量说明/07_数据集替换方案/scripts/run_p1p2.py",
-        "--bank", "D:/PAIR测试全量说明/07_数据集替换方案/out/p1p2_150/query_bank.json",
-        "--group", group, "--base-url", "http://127.0.0.1:11434/v1",
-        "--out", "D:/PAIR测试全量说明/Async-test/p1p2-%s-v3.jsonl" % group,
-    ], check=True)
-
-
 def run_h(group, out_dir):
     print("==== H 组 %s（20 case，顺序匹配 sandbox agent）====" % group, flush=True)
     cases = [l.strip() for l in open(CASES, encoding="utf-8") if l.strip()]
@@ -100,23 +92,19 @@ def run_h(group, out_dir):
 
 
 def main():
-    out_dir = pathlib.Path("D:/PAIR测试全量说明/Async-test/ABCD")
+    out_dir = ROOT / "runs" / "abcd"
     out_dir.mkdir(parents=True, exist_ok=True)
     # A（只 jiuwen）
     set_eligible({"jiuwen"})
-    run_p1p2("A")
     run_h("A", out_dir)
     # B（只 admin）
     set_eligible({"admin"})
-    run_p1p2("B")
     run_h("B", out_dir)
     # C（jiuwen + synco）
     set_eligible({"jiuwen", "synco"})
-    run_p1p2("C")
     run_h("C", out_dir)
     # D（三机）
     set_eligible({"jiuwen", "synco", "admin"})
-    run_p1p2("D")
     run_h("D", out_dir)
     print("==== A/B/C/D 全部完成 ====", flush=True)
 
