@@ -115,7 +115,7 @@ python score.py --bank device_bank.jsonl
 - 第 2 层三指标：`RowPass`（单步 `correct == True`）、`TrajPass`（一个 instance 全步通过）、
   `CostSave`（`成本(target_model_id) − 成本(model_id)`，用 `models.json` 的占位价）。
 - `target_model_id` 先由降级验证回填：`score.label_target_model`（最便宜且 `correct` 的候选）
-  配合 `score.fill_target_model(rows, candidates_by_instance)`（对应 W5 端到端打通）。
+  配合 `score.fill_target_model(rows, candidates_by_prefix)`（键 `"instance@step"`；`python score.py --bank ... --candidates <json>` 会自动回填再打分，对应 W5 端到端打通）。
 - **同模型退化**：数据里 model 与 target 合并后只唯一一种模型时 `score()` 返回 `None`，不把同模型数据当 capability 打分。
 
 ### adapter 契约 + 用法（把路由算法轨迹转成 device_bank 行）

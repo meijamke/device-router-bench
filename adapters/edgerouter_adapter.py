@@ -5,16 +5,16 @@
 把 EdgeRouter 的每步决策/观测轨迹映射成 DeviceRouterBench 的 ``device_bank.jsonl``
 step 行，每行过 ``device_schema.json``。
 
-输入（随 EdgeRouter 真实代码而定，见 ``reference/edge-router``）：
+输入（按 EdgeRouter 的遥测字段形状约定；本仓不自带 EdgeRouter 源码）：
 
 - ``RoutingDecision``（``src/orchestrator.py`` L32-L38）：``action``
   (``local|offload|cloud``)、``target``、``handoff``、``slice_id``；
 - ``DeviceLogRow``（``src/bench_loader.py`` L20-L26）：``role/turn/node/seconds``；
 - ``Step``（``src/async_adapter.py`` L17-L24）：``role/turn/need/context/confidence/difficulty``，
   经 :func:`run_bench` 产出同格式 ``DeviceLogRow``（``node`` = ``RoutingDecision.target``）；
-- 可选：``case``（``HCase.case``，即 instance_id）、``step_index/total_steps``
-  （case 内步号 / 总步数）、``correct/answer``（``P1P2Row``，采集端按 query/instance
-  对齐；H 多轮 case 无 step oracle → ``null``）、``t0``（采集端补，缺省 ``0.0``）。
+- 可选：``case``（即 instance_id）、``step_index/total_steps``
+  （case 内步号 / 总步数）、``correct/answer``（采集端按 query/instance 对齐后传入；
+  H 多轮 case 无 step oracle → ``null``）、``t0``（采集端补，缺省 ``0.0``）。
 
 字段映射（对应 ``docs/审视-对比口径具体化与第2层打分.md`` §3.4）：
 
@@ -33,8 +33,8 @@ step 行，每行过 ``device_schema.json``。
 | ``scheduledOn``     | ``RoutingDecision.target`` 原始观测名（cloud → 空串）       |
 | ``seconds``         | ``DeviceLogRow.seconds``（占位 → ``latency_measured=false``）|
 | ``t0``              | 采集端补（``step.t0``，缺省 ``0.0`` 如实说明）              |
-| ``correct``         | ``P1P2Row.correct``（采集端按 query/instance 对齐）；H 多轮无 oracle → ``null``（不猜）|
-| ``output``          | ``P1P2Row.answer``（``None`` 原样保留）                     |
+| ``correct``         | 采集端传入的判分结果（可选）；H 多轮无 oracle → ``null``（不猜）|
+| ``output``          | 采集端传入的模型答案（可选，``None`` 原样保留）              |
 | ``latency_kind``/``latency_measured`` | ``wall_s`` / ``false``（``seconds`` 当前为占位）|
 
 三类 ``action`` 的处理（对应 ``orchestrator.py`` 的 ``RoutingDecision.action``）：
@@ -167,9 +167,9 @@ class EdgeRouterAdapter:
         context = str(step.get("context") or "")
         messages = [{"role": "user", "content": context}] if context else []
 
-        # correct：P1/P2 由采集端按 query/instance 对齐后传入；H 多轮无 oracle → null（不猜）。
+        # correct：可选，由采集端按 query/instance 对齐后传入；H 多轮无 oracle → null（不猜）。
         correct = step.get("correct")
-        # output：P1P2Row.answer（模型答案）；缺失 → null。
+        # output：可选模型答案（step.output 或 step.answer）；缺失 → null。
         output = step["output"] if "output" in step else step.get("answer")
 
         return {

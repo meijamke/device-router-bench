@@ -107,9 +107,9 @@ CASES 指向内置 `data/legacy_pair/cases20.txt`（L19），输出到 `runs/abc
 
 - 指标：`RowPass`（单步 `correct == True`）、`TrajPass`（instance 内全步通过）、
   `CostSave`（`成本(target) − 成本(actual)`，用 `models.json` 占位价）。
-- **生效条件**：数据里 `model_id` 与 `target_model_id` 合并后 ≥ 2 种模型（异模型）；否则 `score()` 返回 `None`（`score.py` L128-L131）。
+- **生效条件**：数据里 `model_id` 与 `target_model_id` 合并后 ≥ 2 种模型（异模型）；否则 `score()` 返回 `None`（`score.py` L131-L134）。
 - `target_model_id` 由降级验证回填：`score.label_target_model` 选「最便宜且 `correct == True`」的候选；
-  `score.fill_target_model` 把候选回填到每一行（真实 answer_table 按 prefix 更细粒度，smoke 用 instance 粒度）。
+  `score.fill_target_model` 按 prefix（`instance_id@step_index`）回填 `target_model_id`：候选是中性文件 `{"instance@step": [{model_id, correct}, ...]}`（由各算法自己的 exporter 产出）；`score.py --candidates <json>` 会自动 fill 后再打分。
 - **同模型退化不改**：EdgeRouter 各设备部署同一模型时无「选错能力」问题，第 2 层不输出（见 §5）。
 
 ## 12. adapter 契约（统一产出 device_bank.jsonl）

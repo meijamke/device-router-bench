@@ -4,6 +4,7 @@
     pytest tests/test_score.py
 """
 
+import json
 import sys
 from pathlib import Path
 
@@ -173,35 +174,58 @@ def test_score_no_instance_id_trajpass_empty():
 
 # ---- fill_target_model（W5 端到端回填）----------------------------------------
 
-def test_fill_target_model_cheapest_correct_per_instance():
+def test_fill_target_model_cheapest_correct_per_prefix():
     rows = [
-        {"instance_id": "i0", "model_id": "m0", "target_model_id": None},
-        {"instance_id": "i0", "model_id": "m0", "target_model_id": None},
-        {"instance_id": "i1", "model_id": "m0", "target_model_id": None},
+        {"instance_id": "i0", "step_index": 0, "model_id": "m0", "target_model_id": None},
+        {"instance_id": "i0", "step_index": 1, "model_id": "m0", "target_model_id": None},
+        {"instance_id": "i1", "step_index": 0, "model_id": "m0", "target_model_id": None},
     ]
     candidates = {
-        "i0": [{"model_id": "m0", "correct": True}, {"model_id": "m1", "correct": True}],
-        "i1": [{"model_id": "m0", "correct": True}, {"model_id": "m1", "correct": False}],
+        "i0@0": [{"model_id": "m0", "correct": True}, {"model_id": "m1", "correct": True}],
+        "i0@1": [{"model_id": "m0", "correct": True}, {"model_id": "m1", "correct": False}],
+        "i1@0": [{"model_id": "m0", "correct": True}, {"model_id": "m1", "correct": False}],
     }
     S.fill_target_model(rows, candidates, PRICES)
-    # i0：m1 更便宜且正确 → target=m1；i1：只有 m0 正确 → target=m0。
+    # i0@0：m1 更便宜且正确 → m1；i0@1：只有 m0 正确 → m0（同一 instance 的不同 prefix 可以不同）。
     assert rows[0]["target_model_id"] == "m1"
-    assert rows[1]["target_model_id"] == "m1"
+    assert rows[1]["target_model_id"] == "m0"
     assert rows[2]["target_model_id"] == "m0"
 
 
 def test_fill_target_model_no_correct_candidate_keeps_none():
-    rows = [{"instance_id": "i0", "model_id": "m0", "target_model_id": None}]
-    S.fill_target_model(rows, {"i0": [{"model_id": "m0", "correct": None}]}, PRICES)
+    rows = [{"instance_id": "i0", "step_index": 0, "model_id": "m0", "target_model_id": None}]
+    S.fill_target_model(rows, {"i0@0": [{"model_id": "m0", "correct": None}]}, PRICES)
     assert rows[0]["target_model_id"] is None
-    # 未知 instance 不影响，也不崩。
-    S.fill_target_model(rows, {"i9": [{"model_id": "m0", "correct": True}]}, PRICES)
+    # 未知 prefix 不影响，也不崩。
+    S.fill_target_model(rows, {"i9@0": [{"model_id": "m0", "correct": True}]}, PRICES)
     assert rows[0]["target_model_id"] is None
 
 
 def test_fill_target_model_returns_same_list():
-    rows = [{"instance_id": "i0", "model_id": "m0", "target_model_id": None}]
+    rows = [{"instance_id": "i0", "step_index": 0, "model_id": "m0", "target_model_id": None}]
     assert S.fill_target_model(rows, {}) is rows
+
+
+def test_score_cli_candidates_fills_targets(tmp_path, capsys, monkeypatch):
+    rows = [
+        {"instance_id": "i0", "step_index": 0, "model_id": "m0", "correct": True, "target_model_id": None},
+        {"instance_id": "i0", "step_index": 1, "model_id": "m0", "correct": True, "target_model_id": None},
+        {"instance_id": "i1", "step_index": 0, "model_id": "m1", "correct": False, "target_model_id": None},
+    ]
+    bank = tmp_path / "bank.jsonl"
+    bank.write_text("\n".join(json.dumps(r) for r in rows) + "\n", encoding="utf-8")
+    cand = tmp_path / "candidates.json"
+    cand.write_text(json.dumps({
+        "i0@0": [{"model_id": "m2", "correct": True}],
+        "i0@1": [{"model_id": "m2", "correct": True}],
+        "i1@0": [{"model_id": "m2", "correct": True}],
+    }), encoding="utf-8")
+    monkeypatch.setattr(sys, "argv", ["score.py", "--bank", str(bank), "--candidates", str(cand)])
+    S.main()
+    out = json.loads(capsys.readouterr().out)
+    # 三行都回填 target=m2（models.json: m0=1.0 m1=0.2 m2=0.5）→ (0.5-1.0)+(0.5-1.0)+(0.5-0.2) = -0.7
+    assert out["CostSave"]["n"] == 3
+    assert out["CostSave"]["total"] == pytest.approx(-0.7)
 
 
 # ---- constants 端点查询 helper ----------------------------------------------

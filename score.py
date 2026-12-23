@@ -85,25 +85,28 @@ def cost_save(row, prices=None) -> float | None:
     return c_target - c_actual
 
 
-def fill_target_model(rows, candidates_by_instance, prices=None):
-    """降级验证回填 ``target_model_id``（W5 端到端打通）。
+def prefix_key(row) -> str:
+    """step 行的 prefix 键：``instance_id@step_index``（与 adapter 行的 ``id`` 同格式）。"""
+    return f"{row.get('instance_id')}@{row.get('step_index')}"
 
-    ``candidates_by_instance``: ``{instance_id: [{model_id, correct}, ...]}``，即
-    answer_table 按 instance 聚合的「每模型是否正确」候选集（真实实现按 prefix 更细
-    粒度；smoke/降级验证用 instance 粒度，同一 instance 内所有步共享同一 target）。
 
-    每个 instance 的 target = :func:`label_target_model`（最便宜且 ``correct is True``
-    的候选）。无候选、或无 ``correct is True`` 候选时该 instance 的 ``target_model_id``
+def fill_target_model(rows, candidates_by_prefix, prices=None):
+    """按 prefix 回填 ``target_model_id``（降级验证）。
+
+    ``candidates_by_prefix``: ``{"instance_id@step_index": [{model_id, correct}, ...]}``
+    —— 中性候选文件，由各算法自己的 exporter 产出（score 不依赖任何算法内部文件）。
+    每个 prefix 的 target = :func:`label_target_model`（最便宜且 ``correct is True``
+    的候选）。无候选、或候选里没有 ``correct is True`` 时该 prefix 的 ``target_model_id``
     保持 ``None``（不猜）。原地修改 ``rows`` 并返回（便于链式调用后直接喂 ``score``）。
     """
-    target_by_iid = {
-        iid: label_target_model(cands, prices)
-        for iid, cands in candidates_by_instance.items()
+    target_by_prefix = {
+        prefix: label_target_model(cands, prices)
+        for prefix, cands in candidates_by_prefix.items()
     }
     for r in rows:
-        iid = r.get("instance_id")
-        if iid is not None and iid in target_by_iid:
-            r["target_model_id"] = target_by_iid[iid]
+        prefix = prefix_key(r)
+        if prefix in target_by_prefix:
+            r["target_model_id"] = target_by_prefix[prefix]
     return rows
 
 
@@ -167,9 +170,14 @@ def score(rows, prices=None):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--bank", default=str(BASE / "device_bank.jsonl"))
+    ap.add_argument("--candidates", default=None,
+                    help='可选中性候选文件 JSON：{"instance@step": [{model_id, correct}, ...]}')
     args = ap.parse_args()
 
     rows = [json.loads(l) for l in open(args.bank, encoding="utf-8") if l.strip()]
+    if args.candidates:
+        candidates = json.loads(pathlib.Path(args.candidates).read_text(encoding="utf-8"))
+        fill_target_model(rows, candidates)
     result = score(rows)
     if result is None:
         print("同模型（唯一 model），第 2 层 capability 打分退化，不输出。")

@@ -32,8 +32,8 @@ from adapters.edgerouter_adapter import (  # noqa: E402
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
 SCHEMA_PATH = ROOT / "device_schema.json"
 
-# AgentRouter 降级验证的 answer_table 候选（按 instance 聚合的「每模型是否正确」；
-# 真实实现按 prefix 更细粒度，smoke 用 instance 粒度，见 score.fill_target_model）。
+# AgentRouter 降级验证的 answer_table 候选（smoke 为简化按 instance 聚合的「每模型是否正确」；
+# 调用 score.fill_target_model 前再展开成 prefix 键 "instance@step"）。
 AGENTROUTER_CANDIDATES = {
     "agent-a": [
         {"model_id": "m0", "correct": False},
@@ -80,7 +80,9 @@ def test_agentrouter_e2e_smoke(tmp_path):
     assert analysis["model_ratio"]
 
     # 3) 第 2 层：异模型（m0/m1/m2/m3 并存）→ 回填 target 后出三指标。
-    score.fill_target_model(rows, AGENTROUTER_CANDIDATES)
+    by_prefix = {f"{r['instance_id']}@{r['step_index']}": AGENTROUTER_CANDIDATES[r["instance_id"]]
+                 for r in rows if r["instance_id"] in AGENTROUTER_CANDIDATES}
+    score.fill_target_model(rows, by_prefix)
     result = score.score(rows)
     assert result is not None
     assert {"RowPass", "TrajPass", "CostSave"} <= set(result)
