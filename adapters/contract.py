@@ -15,7 +15,7 @@ step-level 行即可**，不要求两个算法共用一个类继承体系、不�
 
 输出
   - ``device_bank.jsonl`` 的 step 行，每行必须过 ``device_schema.json``
-    （15 个必填字段，抽象 id ``d?``/``m?``/``s?``，``target_model_id`` 可 null）。
+    （14 个 required 字段；抽象 id ``d?``/``m?``/``s?``；``target_model_id`` 可选、可为 null）。
 
 硬约束（一票否决）
   1. ``device_id`` 必须是 ``devices.json`` 里登记的抽象 id；

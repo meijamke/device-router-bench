@@ -83,7 +83,7 @@ capability 打分只在模型有正确率差异时才有意义（同模型时"�
 
 1. 独立 git 仓，自包含：历史 Async-ABCD 数据已归档 `data/legacy_pair/`（不再读外部路径）；采集脚本副本在 `upstream/` 里改。
 2. 每个小步改完就 git commit（版本管理、可回溯）。
-3. 解耦：代码/配置不含具体设备名/型号/组名；model/device/endpoint/场景/路径全走配置。
+3. 解耦：代码/配置不含具体设备名/型号/组名；model/device/endpoint/场景/路径全走配置。 红线只约束 benchmark/分析层（`constants.py`、`adapters/`、`analyze.py`、`score.py` 与根配置）；`upstream/` 采集脚本副本允许出现真实设备名/IP/模型名。
 4. 数据格式永远含 `device_id` + `model_id`（同模型时 model 也是常量，不省略）。
 
 ## 10. 采集端（upstream/）：顺序匹配
