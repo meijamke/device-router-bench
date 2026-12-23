@@ -33,7 +33,7 @@
 models.json    : [{model_id, capability, price_usd_per_mtok, label?}]   ← 能力/成本
 devices.json   : [{device_id, label?, uuid?, legacy_name?}]             ← 纯位置
 endpoints.json : [{endpoint_id, device_id, model_id}]                    ← 设备挂哪些模型
-scenarios.json : [{scenario_id, eligible_endpoint_ids}]                 ← eligible 端点集
+scenarios.json : [{scenario_id, eligible_endpoint_ids}]                 ← eligible 端点集（N≥1 可变，N=1 是退化基线）
 ```
 
 ### 统一注册（两个算法，配置驱动）

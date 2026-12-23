@@ -1,5 +1,5 @@
 {
-  "_comment": "场景 = 每次路由的 eligible 端点集（抽象）。s0/s1/s2/s3=EdgeRouter/PAIR 同模型场景（e0/e1/e2 的子集）；s4=AgentRouter 异模型全端点（e3+e4+e5，即弱/中/强三档）。路由逻辑只用 eligible_endpoint_ids，不使用组名字母。",
+  "_comment": "场景 = 每次路由的 eligible 端点集（抽象）。只有一种测试方式：在 eligible 端点集上路由，N=|eligible| 可从 1 到任意大；N=1 是退化基线（没有路由选择，测单端点的性能）。s0/s1(N=1)、s2(N=2)、s3(N=3) 只是历史 PAIR 数据的四个实例，不是四个类别；s4=AgentRouter 异模型（e3+e4+e5）。增删设备形成新场景 = 在 scenarios 里加一条 eligible_endpoint_ids 不同的记录。路由逻辑只用 eligible_endpoint_ids，不使用组名字母。",
   "scenarios": [
     {"scenario_id": "s0", "eligible_endpoint_ids": ["e0"]},
     {"scenario_id": "s1", "eligible_endpoint_ids": ["e2"]},
