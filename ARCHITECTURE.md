@@ -1,12 +1,16 @@
 # DeviceRouterBench 整体架构设计
 
 > 本文记录**设计原则与决策原因**，作为日后回顾/调整的基准，避免跑偏。
+> 路径/行号/数字以 master `56c2ad2`（2026-12-23）为准；代码级 4+1 视图见
+> [`docs/4+1视图.md`](docs/4+1视图.md)，架构/设计视图见
+> [`docs/架构视图与设计视图.md`](docs/架构视图与设计视图.md)。
 
 ## 1. 背景与目标
 
-对 NVIDIA PAIR 多机路由做 benchmark。现状（Async-ABCD）已经完成了
-「设备级」观测（每步路由到哪台设备 + 耗时 + 逐 case 时间轴）。目标是把它泛化到
-「设备 + 模型」两级路由，支撑未来「不同设备不同模型、一设备多模型」的场景。
+对 NVIDIA PAIR 多机路由做 benchmark。历史来源 Async-ABCD 已完成「设备级」观测
+（每步路由到哪台设备 + 耗时 + 逐 case 时间轴）；其旧数据（h-A/B/C/D-results.json +
+cases20.txt）已归档进本仓 `data/legacy_pair/`，**只是历史来源、不再是运行时依赖**。
+目标是把它泛化到「设备 + 模型」两级路由，支撑未来「不同设备不同模型、一设备多模型」的场景。
 
 ## 2. 核心问题：路由单元是什么
 
@@ -24,7 +28,24 @@
 **关键决策**：`capability` 挂 `model`，**不挂 `device`**。因为"强 vs 弱"是模型属性；
 同一设备挂多个模型时，设备没有固定能力。
 
-## 4. 统一数据 + 两层分析（不是二选一）
+## 4. scenario / N 参数化测试（只有一种测试方式）
+
+测试方式只有一种：**在 eligible endpoint 集上路由**。`scenario` = 每次路由的
+eligible 端点集，`N = |eligible| ≥ 1`（`scenarios.json` L2-L8）：
+
+- `N = 1`：没有路由选择的**退化基线**，测单端点的性能（latency / 吞吐），如 `s0`/`s1`。
+- `N ≥ 2`：出现路由选择，测路由器的选择质量，如 `s2`（N=2）/ `s3`（N=3）。
+- 增删设备 = 换一条 `eligible_endpoint_ids` 不同的 scenario，**不是新增测试类别**。
+
+`s0/s1`（N=1）、`s2`（N=2）、`s3`（N=3）只是历史 PAIR 数据的四个实例，**不是四个类别**
+（`scenarios.json` L4-L7；旧文件名 → scenario 的归类见 `scenario_map.json` L3-L6）。
+`s4` = AgentRouter 异模型（e3+e4+e5，`scenarios.json` L8）。
+
+「ABCD」不再当分类：`upstream/run_abcd.py` 的 A/B/C/D 四组只是跑 H 组时换了 eligible
+节点集（A 单机、B 单机、C 双机、D 三机，`run_abcd.py` L97-L108），分别对应
+`s0/s1/s2/s3` 这四个 N 不同的历史实例。
+
+## 5. 统一数据 + 两层分析（不是二选一）
 
 **同一份 step-level 数据**永远记录完整观测（每步：设备 + 模型 + 耗时 + 前缀）。
 在此之上叠两层分析：
@@ -35,7 +56,7 @@
 **决策原因**：设备观测在任何场景都有意义（哪怕同模型也要看负载/调度）；
 capability 打分只在模型有正确率差异时才有意义（同模型时"选错能力"不存在，退化成"永远选最便宜设备"）。
 
-## 5. 关键设计决策与原因
+## 6. 关键设计决策与原因
 
 | 决策 | 原因 |
 |---|---|
@@ -43,53 +64,75 @@ capability 打分只在模型有正确率差异时才有意义（同模型时"�
 | `seconds` = 单次调用端到端延迟（原始记录） | 时间轴 + 聚合都从它派生；含排队+生成+网络，不含工具时间 |
 | 聚合维度 = agent × device × model | 一设备多模型时"每设备"会混淆强/弱模型的耗时 |
 | 抽象 id（m0/d0/e0/s0）不绑具体名 | 解耦：换设备/换模型/换场景不改代码 |
-| 设备观测永远做、capability 打分条件做 | 见 §4 |
+| 设备观测永远做、capability 打分条件做 | 见 §5 |
 
-## 6. 与 Async-ABCD 的关系
+## 7. 与 Async-ABCD 的关系（历史来源，不再是依赖）
 
 - Async-ABCD = 三层抽象在「每设备单模型、同模型」下的**退化**（设备≈端点≈模型）。
 - DeviceRouterBench 是**超集**：单模型时退化为设备观测，多模型时启用 capability 打分。
-- 旧数据可映射为「每设备 = 1 model = 1 endpoint」导入，不丢失。
+- 旧数据可映射为「每设备 = 1 model = 1 endpoint」导入，不丢失（`scenario_map.json` 归类 + `adapters/convert_to_bank.py`）。
+- **历史来源 ≠ 依赖**：Async-ABCD 的旧数据已拷贝进 `data/legacy_pair/`（自包含），转换命令
+  用 `--input-dir data/legacy_pair`（`README.md` L95），**不再读外部 Async-ABCD / Async-test 路径**。
 
-## 7. 演进路径
+## 8. 演进路径
 
 1. **现在（同模型）**：第 1 层设备×模型观测（模型维度退化，等价设备观测）。
 2. **未来（异模型）**：叠加第 2 层 capability 打分。
 
-## 8. 工程约束（红线）
+## 9. 工程约束（红线）
 
 1. 独立 git 仓，自包含：历史 Async-ABCD 数据已归档 `data/legacy_pair/`（不再读外部路径）；采集脚本副本在 `upstream/` 里改。
 2. 每个小步改完就 git commit（版本管理、可回溯）。
 3. 解耦：代码/配置不含具体设备名/型号/组名；model/device/endpoint/场景/路径全走配置。
 4. 数据格式永远含 `device_id` + `model_id`（同模型时 model 也是常量，不省略）。
 
-## 9. 第 2 层 capability 打分（异模型叠加，同模型退化）
+## 10. 采集端（upstream/）：顺序匹配
+
+`upstream/sandbox_agent.py` 已删除 admission / direct 提交模式，**只剩顺序匹配**
+（`llm` L169-L186）：`ORDER_SEQ` 取号 + 并发提交，跑完后按 seq ↔ createdAt 配出 node
+（`match_nodes_by_order` L313-L326；`run_case_dag` L303 调用）。`ORDER_LOCK`/`DEVICE_LOCK`
+只护计数/日志，不串行化请求：
+
+- `ORDER_LOCK`（L33）只对 `ORDER_SEQ`（L32）自增取号（L176-L178），请求仍并发提交；
+- `DEVICE_LOCK`（L25）只护 `DEVICE_LOG.append`（L183-L185）这个内存计数/日志；
+- 请求 → node 的配对延迟到跑完后：按请求 seq 升序 ↔ daemon job createdAt 升序一一配对。
+
+`upstream/run_abcd.py` 只跑 H 组（`run_h` L72-L91，A/B/C/D 各换一次 eligible 节点集），
+CASES 指向内置 `data/legacy_pair/cases20.txt`（L19），输出到 `runs/abcd/`（L95）；
+未迁移的 P1/P2 调用已移除。PAIR 旧数据无轨迹的根因 = PAIR 是网关路由（部署在网关上、
+不在本仓 `sandbox_agent` 里跑），只产 `device_log` 日志、无 messages（见 §7 与
+`README.md` L103）。
+
+## 11. 第 2 层 capability 打分（异模型叠加，同模型退化）
 
 - 指标：`RowPass`（单步 `correct == True`）、`TrajPass`（instance 内全步通过）、
   `CostSave`（`成本(target) − 成本(actual)`，用 `models.json` 占位价）。
-- **生效条件**：数据里 `model_id` 与 `target_model_id` 合并后 ≥ 2 种模型（异模型）；否则 `score()` 返回 `None`。
+- **生效条件**：数据里 `model_id` 与 `target_model_id` 合并后 ≥ 2 种模型（异模型）；否则 `score()` 返回 `None`（`score.py` L128-L131）。
 - `target_model_id` 由降级验证回填：`score.label_target_model` 选「最便宜且 `correct == True`」的候选；
   `score.fill_target_model` 把候选回填到每一行（真实 answer_table 按 prefix 更细粒度，smoke 用 instance 粒度）。
-- **同模型退化不改**：EdgeRouter 各设备部署同一模型时无「选错能力」问题，第 2 层不输出（见 §4）。
+- **同模型退化不改**：EdgeRouter 各设备部署同一模型时无「选错能力」问题，第 2 层不输出（见 §5）。
 
-## 10. adapter 契约（统一产出 device_bank.jsonl）
+## 12. adapter 契约（统一产出 device_bank.jsonl）
 
 - 一个路由算法接入对比**只产出同一份 `device_bank.jsonl` step 行**即可（`adapters/contract.py` 的
   `TrajectoryProducerAdapter` Protocol），不共享继承体系、不引入插件框架（避免过度抽象）。
+  根 `adapter.py` → `collect_prefix_probe.py` 已删除（无调用方、未接入 convert），现在「adapter」
+  只指 `adapters/` 的这一契约概念。
 - 硬约束：`device_id ∈ devices.json`、`model_id ∈ models.json`、`(device_id, model_id) ∈ endpoints.json`；
   解耦红线（adapter 代码不含具体设备名/画像名，映射全在 `adapters/*_map.json`）；
   上云/复合无 `(device, model)` 端点 → 如实标 `is_cloud`/`is_composite` + `device_id`/`model_id` 置 null。
-- 两个实现：`adapters/agentrouter_adapter.py`（异模型，画像→m?，latency_ms→seconds）、
+- 三个转换实现：`adapters/convert_to_bank.py`（legacy PAIR-only，旧 h-*.json 同模型）、
+  `adapters/agentrouter_adapter.py`（异模型，画像→m?，latency_ms→seconds）、
   `adapters/edgerouter_adapter.py`（同模型，model_id 由设备经 `endpoint_by_device` 反查恒 m0）。
 
-## 11. 延迟口径标记（实测 vs 估算）
+## 13. 延迟口径标记（实测 vs 估算）
 
 - `seconds` 永远是裸的端到端墙钟原始记录；口径与实测/估算用可选字段区分，不改既有字段：
   `latency_kind`（`wall_s`/`model_ms`/`ttft_ms`）+ `latency_measured`（bool）+ 可选 `latency_ms`/`ttft_ms`。
 - `wall_s`=实测；`model_ms`=tokens/tps 估算；`ttft_ms`=当前两边都不可得，需新采集。
 - EdgeRouter 的 step `seconds` 当前是占位 → `latency_measured=false`（如实标注，不冒充实测）。
 
-## 12. 如何加一个新路由算法
+## 14. 如何加一个新路由算法
 
 1. 在根配置登记新算法的设备/模型抽象 id（`models.json`/`devices.json`），`(device, model)` 组合登记进
    `endpoints.json`，可路由端点集登记进 `scenarios.json`（与已有算法解耦或复用已有抽象 id）。
