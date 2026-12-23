@@ -38,7 +38,7 @@
 - 验收：拷贝完成；Async-ABCD 未动。
 
 ### 2.2 adapter 记 messages + 观测
-- 动作：`collect_prefix_probe.py` monkeypatch 包装 `upstream\sandbox_agent.py` 的 `llm()`，捕获 `messages` + `scheduledOn`(UUID) + `model` 到 side-channel。
+- （已作废 2026-12-23）采集期 prefix 补采（原 `collect_prefix_probe.py` / 更早 `adapter.py`）：因无调用方、未接入 convert 已删除。
 - 验收：单 case 跑完，prefix 含每轮 messages + UUID + model；只在副本改。
 
 ### 2.3 观测 → 抽象 id 映射
