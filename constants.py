@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""配置加载器：模型/设备/端点/场景。零硬编码（不含具体设备名/型号/组名）。"""
+"""配置加载器：模型/设备/端点/场景/静态谱 + 延迟口径助手。零硬编码（不含具体设备名/型号/组名）。"""
 from __future__ import annotations
 
 import json
@@ -33,6 +33,12 @@ def load_endpoints() -> tuple[dict, ...]:
 @lru_cache(maxsize=1)
 def load_scenarios() -> tuple[dict, ...]:
     return tuple(_load("scenarios.json")["scenarios"])
+
+
+@lru_cache(maxsize=1)
+def load_device_model_table() -> tuple[dict, ...]:
+    """延迟/能耗静态谱（标称值，离线）。每项 = 一个 (device, model, deployment) 三元组。"""
+    return tuple(_load("device_model_table.json")["device_model_table"])
 
 
 @lru_cache(maxsize=1)
@@ -80,3 +86,52 @@ def endpoint_by_device_model(device_id: str, model_id: str) -> dict | None:
         if e["device_id"] == device_id and e["model_id"] == model_id:
             return e
     return None
+
+
+def device_model_entry(device_id: str, model_id: str, deployment_id: str) -> dict | None:
+    """按 (device_id, model_id, deployment_id) 查静态谱；找不到返回 None。"""
+    for e in load_device_model_table():
+        if (
+            e["device_id"] == device_id
+            and e["model_id"] == model_id
+            and e["deployment_id"] == deployment_id
+        ):
+            return e
+    return None
+
+
+def deployment_ids_for(device_id: str, model_id: str) -> list[str]:
+    """某 (device, model) 端点的可用 deployment_id 列表（升序保持确定性）。"""
+    return sorted(
+        e["deployment_id"]
+        for e in load_device_model_table()
+        if e["device_id"] == device_id and e["model_id"] == model_id
+    )
+
+
+def latency_ms(ttft_ms: float, itl_ms_per_tok: float, n_tokens: int) -> float:
+    """RouterWorld Eq.1 延迟口径：``latency = TTFT + (N−1)·ITL``。
+
+    ``n_tokens`` = 输出 token 数（N ≥ 1）；首 token 记 TTFT，其后每 token 记 ITL。
+    ``ttft_ms`` / ``itl_ms_per_tok`` 单位均为 ms。纯函数、零硬编码。
+    """
+    if n_tokens < 1:
+        raise ValueError(f"n_tokens 必须 ≥ 1，got {n_tokens}")
+    return float(ttft_ms) + (n_tokens - 1) * float(itl_ms_per_tok)
+
+
+def nominal_latency_ms(
+    device_id: str, model_id: str, deployment_id: str, n_tokens: int
+) -> float | None:
+    """查静态谱并按 Eq.1 算「标称」延迟；谱占位（ttft/itl 为 null）或键不存在时返回 None。
+
+    标称 ≠ 实测：此值不含 state 修正，真实运行需叠加 state 快照修正项；占位时不虚构数字。
+    """
+    entry = device_model_entry(device_id, model_id, deployment_id)
+    if entry is None:
+        return None
+    ttft = entry.get("ttft_ms")
+    itl = entry.get("itl_ms_per_tok")
+    if ttft is None or itl is None:
+        return None
+    return latency_ms(ttft, itl, n_tokens)
