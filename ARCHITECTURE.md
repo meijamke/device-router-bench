@@ -182,3 +182,21 @@ CASES 指向内置 `data/legacy_pair/cases20.txt`（L19），输出到 `runs/abc
 （未判定）不猜，按未通过处理（与 `score.py` RowPass 一致）。离线文件两种形态都可读
 （`routeability.load_answer_table`）：T1 的 `{"meta": {...}, "table": {...}}`（默认按
 `meta.split.test` 评测，`routeability.select_split`），或裸 `{prefix: {...}}` 表。
+
+## 17. 统一评测 harness（组内帕累托 + 单值度量 + 分单元表头，T5）
+
+`harness/` 落地「一键横评 + 组内帕累托 + AIQ/hypervolume + L-DCG + C5 分单元表头」，
+见 [`docs/harness-统一评测.md`](docs/harness-统一评测.md)：
+
+- **评测单元是第一级分类**（`harness/units.py`）：14 算法 → 7 单元（per-query / per-step /
+  per-request / per-subtask / per-patch / service / theory），**不做跨单元总排名**（跨单元
+  最多定性描述，`docs/横向可比性审视.md` §0）。
+- **组内帕累托 + 单值度量**（`harness/metrics.py` 纯函数）：非支配点集 `pareto_front`、
+  `aiq`（质量-成本前沿归一化下面积，RouterBench §3.3）、`hypervolume`（支配体积，任意维）、
+  `latency_ratio`/`acc_at_1_l`/`l_dcg`（RouterWorld Eq.3 延迟加权）、`bootstrap_ci`（§4 CI）。
+- **统一 runner**（`harness/runner.py`）：新算法只「写 adapter + 产出一份 device_bank 行」
+  即可入榜；逐算法第 1/2 层打分 → 成本两行记账（CostSave 先扣 `router_overhead`，接 §15）
+  → 组内帕累托；`harness/table.py` 渲染 C5 分单元表头（缺项写「缺失/相对值/N/A」）。
+- 占位如实标注：当前质量矩阵 `correct` 全 None、成本价为占位 → harness 输出如实标
+  「缺失/相对值」，不假装已定价；真实三轴数字待 T8/T9/T10/T11 采集回填。
+
