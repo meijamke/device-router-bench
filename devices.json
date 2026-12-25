@@ -1,11 +1,11 @@
 {
-  "_comment": "设备配置（纯位置层，无 capability）。device_id=抽象路由键；label=人类描述；uuid=PAIR scheduledOn 观测值；legacy_name=旧数据/EdgeRouter 的设备观测名。三者都是观测元数据，路由/打分逻辑只用 device_id。W5 统一注册：d0/d1/d2=EdgeRouter/PAIR 的真实设备（jiuwen/synco/admin）；d3/d4/d5=AgentRouter 的弱/中/强档设备（其观测名 device-weak/medium/strong 在 adapters/agentrouter_map.json 映射到 d3/d4/d5，与 d0/d1/d2 解耦，避免同一抽象 id 承载两种语义）。",
+  "_comment": "设备配置（纯位置层，无 capability）。device_id=抽象路由键；label=人类描述；uuid=PAIR scheduledOn 观测值；legacy_name=旧数据/EdgeRouter 的设备观测名。三者都是观测元数据，路由/打分逻辑只用 device_id。W5 统一注册：d0/d1/d2=EdgeRouter/PAIR 的真实设备（jiuwen/synco/admin）；d3/d4/d5=AgentRouter 的弱/中/强档设备（其观测名 device-weak/medium/strong 在 adapters/agentrouter_map.json 映射到 d3/d4/d5，与 d0/d1/d2 解耦，避免同一抽象 id 承载两种语义）。\n\nT4 成本模型（cost_model 统一折算的端侧部分，见 docs/cost-model-统一折算与两行记账.md）：\n- amort_usd_per_s = 设备摊销单价（美元/秒）；wh_per_s = 电费单价（美元/秒，= 电价 $/kWh × 功耗 kW ÷ 3600）。\n- ⚠️ 两者当前均为 null = 未采集真实摊销价/电价（占位，不假装已定价）；端侧货币成本 = (amort_usd_per_s + wh_per_s) × seconds 在 null 时无法折算 $，如实标「相对值」不入主前沿。",
   "devices": [
-    {"device_id": "d0", "label": "设备A", "uuid": "2e80a881-7945-4d87-817c-0a789192d9d2", "legacy_name": "jiuwen"},
-    {"device_id": "d1", "label": "设备B", "uuid": "63988b33-21c7-4882-ba4c-ef0ee6b4bf02", "legacy_name": "synco"},
-    {"device_id": "d2", "label": "设备C", "uuid": "f9ba94bb-00a7-4c63-a025-4719eb452674", "legacy_name": "admin"},
-    {"device_id": "d3", "label": "AgentRouter 弱档设备", "uuid": null, "legacy_name": null},
-    {"device_id": "d4", "label": "AgentRouter 中档设备", "uuid": null, "legacy_name": null},
-    {"device_id": "d5", "label": "AgentRouter 强档设备", "uuid": null, "legacy_name": null}
+    {"device_id": "d0", "label": "设备A", "uuid": "2e80a881-7945-4d87-817c-0a789192d9d2", "legacy_name": "jiuwen", "amort_usd_per_s": null, "wh_per_s": null},
+    {"device_id": "d1", "label": "设备B", "uuid": "63988b33-21c7-4882-ba4c-ef0ee6b4bf02", "legacy_name": "synco", "amort_usd_per_s": null, "wh_per_s": null},
+    {"device_id": "d2", "label": "设备C", "uuid": "f9ba94bb-00a7-4c63-a025-4719eb452674", "legacy_name": "admin", "amort_usd_per_s": null, "wh_per_s": null},
+    {"device_id": "d3", "label": "AgentRouter 弱档设备", "uuid": null, "legacy_name": null, "amort_usd_per_s": null, "wh_per_s": null},
+    {"device_id": "d4", "label": "AgentRouter 中档设备", "uuid": null, "legacy_name": null, "amort_usd_per_s": null, "wh_per_s": null},
+    {"device_id": "d5", "label": "AgentRouter 强档设备", "uuid": null, "legacy_name": null, "amort_usd_per_s": null, "wh_per_s": null}
   ]
 }

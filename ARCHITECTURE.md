@@ -139,3 +139,19 @@ CASES 指向内置 `data/legacy_pair/cases20.txt`（L19），输出到 `runs/abc
 2. 新增 `adapters/<alg>_map.json`，把「观测名 → 抽象 id」写进配置层，具体名不进代码。
 3. 实现 `TrajectoryProducerAdapter.convert_step`（观测 → device_bank 行，过 `device_schema.json`）。
 4. 仿 `tests/test_e2e_smoke.py` 跑通 `adapter → schema → analyze → score` 收尾。
+
+## 15. 成本模型（统一折算 + 两行记账，T4）
+
+`cost_model.py` 统一成本折算与两行记账，见 [`docs/cost-model-统一折算与两行记账.md`](docs/cost-model-统一折算与两行记账.md)：
+
+- **统一折算**：`cost(step)` 上云 = `price_usd_per_mtok × tokens`（API $）；端侧 =
+  `amort_usd_per_s × seconds + wh_per_s × seconds`（设备摊销 + 电费）。
+- **两行记账**：`模型成本`（`model_cost_usd`）与 `router_overhead`（`router_overhead_usd`，路由决策
+  自身开销）分开记；`net_cost = model_cost + router_overhead`。
+- **CostSave 先扣再画前沿**：`cost_save_net(gross, router_overhead)` = 模型成本差 − router_overhead；
+  T5 画帕累托前必须套用，否则「路由优势」虚高（`docs/对话查漏补缺-2026-12-25.md` P0）。
+- **8 种成本口径**（`docs/评估12算法-缺口审视.md` G8）：`$-token`/`USD-query` 直接进 $ 主轴、
+  `GPU-hours`/`GPU-seconds` 补 GPU 租赁单价可折算；`占比`/`云调用次数`/`激活参数×token`/`κ`
+  标「相对值」不入主前沿。
+- **占位如实标注**：`price_usd_per_mtok` 仍占位、`amort_usd_per_s`/`wh_per_s` 为 null（未定价），
+  不假装已定价；待真实单价/摊销价/电价回填（T9/T10/T11）。

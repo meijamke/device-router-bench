@@ -30,12 +30,24 @@
 ## 配置（三层，解耦）
 
 ```
-models.json    : [{model_id, capability, price_usd_per_mtok, label?}]   ← 能力/成本
-devices.json   : [{device_id, label?, uuid?, legacy_name?}]             ← 纯位置
+models.json    : [{model_id, capability, price_usd_per_mtok, label?}]   ← 能力/成本（云侧单价，占位）
+devices.json   : [{device_id, label?, uuid?, legacy_name?, amort_usd_per_s?, wh_per_s?}]  ← 纯位置 + 端侧成本（摊销/电费，占位）
 endpoints.json : [{endpoint_id, device_id, model_id, deployment_ids?}]  ← 设备挂哪些模型（+可选延迟/能耗谱挂载）
 scenarios.json : [{scenario_id, eligible_endpoint_ids}]                 ← eligible 端点集（N≥1 可变，N=1 是退化基线）
 device_model_table.json : [{device_id, model_id, deployment_id, ...}]   ← 延迟/能耗静态谱（标称，待 T9/T10 回填）
 ```
+
+### 成本模型（T4：统一折算 + 两行记账）
+
+`cost_model.py` 定义统一成本折算与两行记账，见
+[`docs/cost-model-统一折算与两行记账.md`](docs/cost-model-统一折算与两行记账.md)：
+
+- 上云步 = `price_usd_per_mtok × tokens`；端侧步 = `(amort_usd_per_s + wh_per_s) × seconds`。
+- 两行记账：`模型成本`（`model_cost_usd`）与 `router_overhead`（`router_overhead_usd`，路由决策自身开销）
+  分开记；CostSave 先扣 `router_overhead` 再画帕累托（`cost_save_net`），否则「路由优势」虚高。
+- 12 篇 baseline 的 8 种成本口径按 $ 折算判定：`$-token`/`USD-query` 直接、`GPU-hours`/`GPU-seconds`
+  补单价可折算；`占比`/`云调用次数`/`激活参数×token`/`κ` 标「相对值」不入主前沿。
+- ⚠️ 当前 `price_usd_per_mtok` 为占位相对值、`amort_usd_per_s`/`wh_per_s` 为 null（未定价），不假装已定价。
 
 ### 统一注册（两个算法，配置驱动）
 
@@ -131,6 +143,9 @@ python score.py --bank device_bank.jsonl
 
 - 第 2 层三指标：`RowPass`（单步 `correct == True`）、`TrajPass`（一个 instance 全步通过）、
   `CostSave`（`成本(target_model_id) − 成本(model_id)`，用 `models.json` 的占位价）。
+- **两行记账（T4）**：`score.cost_save` 是「模型成本差」gross 算子；净 CostSave 用
+  `cost_model.cost_save_net(gross, router_overhead)` 先扣 `router_overhead`（路由决策自身开销）
+  再画帕累托，否则「路由优势」虚高（见 `docs/cost-model-统一折算与两行记账.md`）。
 - `target_model_id` 先由降级验证回填：`score.label_target_model`（最便宜且 `correct` 的候选）
   配合 `score.fill_target_model(rows, candidates_by_prefix)`（键 `"instance@step"`；`python score.py --bank ... --candidates <json>` 会自动回填再打分，对应 W5 端到端打通）。
 - **同模型退化**：数据里 model 与 target 合并后只唯一一种模型时 `score()` 返回 `None`，不把同模型数据当 capability 打分。
