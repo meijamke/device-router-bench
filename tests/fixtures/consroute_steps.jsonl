@@ -1,0 +1,3 @@
+{"instance_id": "mtrag_consroute_ondevice_step_0", "step_index": 0, "total_steps": 1, "benchmark": "mtrag", "context": "端侧题", "decision": "on-device", "selected_model": "model:on-device", "selected_device": "on-device-node", "correct": null, "consistency": 0.9, "cluster": 1}
+{"instance_id": "qmsum_consroute_edge_step_0", "step_index": 0, "total_steps": 1, "benchmark": "qmsum", "context": "边缘题", "decision": "edge", "selected_model": "model:edge", "selected_device": "on-device-node", "correct": null, "consistency": 0.7, "cluster": 2}
+{"instance_id": "qmsum_consroute_cloud_step_0", "step_index": 0, "total_steps": 1, "benchmark": "qmsum", "context": "云侧题", "decision": "cloud", "correct": null, "consistency": 0.5, "cluster": 3}

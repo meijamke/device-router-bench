@@ -1,0 +1,2 @@
+{"instance_id": "qmsum_delegent_frontier_step_0", "step_index": 0, "total_steps": 1, "benchmark": "qmsum", "context": "复杂委派", "decision": "frontier", "correct": null, "delegated_to": ["frontier"]}
+{"instance_id": "mtrag_delegent_slm_step_0", "step_index": 0, "total_steps": 1, "benchmark": "mtrag", "context": "简单委派", "decision": "slm", "selected_model": "model:slm", "selected_device": "slm-node", "correct": null, "delegated_to": ["slm"]}

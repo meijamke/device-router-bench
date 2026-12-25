@@ -1,0 +1,3 @@
+{"instance_id": "mtrag_self_ref_local_step_0", "step_index": 0, "total_steps": 1, "benchmark": "mtrag", "context": "本地可答", "decision": "local", "selected_model": "model:local", "selected_device": "local-node", "correct": null, "confidence": 0.85}
+{"instance_id": "qmsum_self_ref_cloud_step_0", "step_index": 0, "total_steps": 1, "benchmark": "qmsum", "context": "上云可答", "decision": "cloud", "correct": null, "confidence": 0.4}
+{"instance_id": "qmsum_self_ref_abstain_step_0", "step_index": 0, "total_steps": 1, "benchmark": "qmsum", "context": "低置信拒答", "decision": "abstain", "selected_model": "model:local", "selected_device": "local-node", "correct": null, "confidence": 0.1}

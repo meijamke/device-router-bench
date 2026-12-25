@@ -19,8 +19,14 @@ sys.path.insert(0, str(ROOT))
 import constants as C  # noqa: E402
 from adapters.agentrouter_adapter import AgentRouterAdapter  # noqa: E402
 from adapters.babr_adapter import BabrAdapter  # noqa: E402
+from adapters.consroute_adapter import ConsRouteAdapter  # noqa: E402
+from adapters.delegent_adapter import DelegentAdapter  # noqa: E402
 from adapters.edgerouter_adapter import EdgeRouterAdapter  # noqa: E402
 from adapters.hera_adapter import HeraAdapter  # noqa: E402
+from adapters.hybrid_llm_adapter import HybridLlmAdapter  # noqa: E402
+from adapters.hybridinfer_adapter import HybridInferAdapter  # noqa: E402
+from adapters.rsi_router_adapter import RsiRouterAdapter  # noqa: E402
+from adapters.self_ref_adapter import SelfRefAdapter  # noqa: E402
 
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
 
@@ -66,6 +72,12 @@ def test_adapter_and_bank_rows_respect_contract_membership():
         ("edgerouter_steps.jsonl", EdgeRouterAdapter()),
         ("hera_steps.jsonl", HeraAdapter()),
         ("babr_steps.jsonl", BabrAdapter()),
+        ("hybrid_llm_steps.jsonl", HybridLlmAdapter()),
+        ("self_ref_steps.jsonl", SelfRefAdapter()),
+        ("consroute_steps.jsonl", ConsRouteAdapter()),
+        ("hybridinfer_steps.jsonl", HybridInferAdapter()),
+        ("rsi_router_steps.jsonl", RsiRouterAdapter()),
+        ("delegent_steps.jsonl", DelegentAdapter()),
     ):
         lines = (FIXTURES / filename).read_text(encoding="utf-8").splitlines()
         steps = [json.loads(line) for line in lines if line.strip()]

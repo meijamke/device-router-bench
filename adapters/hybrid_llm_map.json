@@ -1,0 +1,11 @@
+{
+  "_comment": "Hybrid-LLM 观测 id → DeviceRouterBench 抽象 id 的映射（配置层：这里允许出现「观测名」，即 Hybrid-LLM 轨迹里的级联节点/画像名；代码里不得出现这些字面量）。Hybrid-LLM 决策 = 每 query 一判的 cascade 阈值门 s = Pr[q(S) ≥ q(L)] > τ → small 否则 large（docs/评估12算法-缺口审视.md §2.1 ①）：small = 本地弱模型 m1、large = 强模型 m0，两者都挂在同一个级联节点 d8 上（一设备多模型 e10+e11 ⇒ s7）。这是 pick-one（cascade 阈值门）语义子类：每次决策只落一个 (device, model) 端点，阈值门信息（质量分 s、阈值 τ）落 signals。成本口径为「路由到小模型占比」无量纲（非 $，不入主前沿），由 cost_model 如实标「相对值」。scenario_id 取 scenarios.json：级联候选 e10+e11 ⇒ s7。",
+  "scenario_id": "s7",
+  "devices": {
+    "cascade-node": "d8"
+  },
+  "models": {
+    "model:small": "m1",
+    "model:large": "m0"
+  }
+}

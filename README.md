@@ -49,19 +49,29 @@ device_model_table.json : [{device_id, model_id, deployment_id, ...}]   ← 延�
   补单价可折算；`占比`/`云调用次数`/`激活参数×token`/`κ` 标「相对值」不入主前沿。
 - ⚠️ 当前 `price_usd_per_mtok` 为占位相对值、`amort_usd_per_s`/`wh_per_s` 为 null（未定价），不假装已定价。
 
-### 统一注册（两个算法，配置驱动）
+### 统一注册（算法适配，配置驱动）
 
-根配置是**唯一登记处**，两个路由算法各自的全套映射都在这里成立（W5 统一注册）：
+根配置是**唯一登记处**，各路由算法（per-step / per-query / per-subtask）的全套映射都在这里
+成立（W5 统一注册）：
 
-| 算法 | 设备抽象 id | 模型抽象 id | 端点（`endpoints.json`） | 场景 | 观测名 → 抽象 id 的映射 |
+| 算法（单元） | 设备抽象 id | 模型抽象 id | 端点（`endpoints.json`） | 场景 | 观测名 → 抽象 id 的映射 |
 |---|---|---|---|---|---|
-| EdgeRouter / PAIR（同模型） | `d0/d1/d2`（jiuwen/synco/admin） | `m0`（唯一） | `e0/e1/e2` = (d0,m0)(d1,m0)(d2,m0) | `s0..s3` | `adapters/edgerouter_map.json` |
-| AgentRouter（异模型） | `d3/d4/d5`（弱/中/强档） | `m1`弱 / `m2`中 / `m0`强 / `m3`MoA 复合 | `e3/e4/e5` = (d3,m1)(d4,m2)(d5,m0) | `s4` | `adapters/agentrouter_map.json` |
+| EdgeRouter / PAIR（per-step，同模型） | `d0/d1/d2` | `m0`（唯一） | `e0/e1/e2` | `s0..s3` | `adapters/edgerouter_map.json` |
+| AgentRouter（per-step，异模型） | `d3/d4/d5` | `m1`弱 / `m2`中 / `m0`强 / `m3`MoA 复合 | `e3/e4/e5` | `s4` | `adapters/agentrouter_map.json` |
+| Hera（per-step，二值） | `d6` | `m1`（cloud 无端点） | `e6` | `s5` | `adapters/hera_map.json` |
+| BABR（per-step，cascade+defer） | `d7` | `m1/m2/m0` | `e7/e8/e9` | `s6` | `adapters/babr_map.json` |
+| Hybrid-LLM（per-query，阈值门） | `d8` | `m1`small / `m0`large | `e10/e11` | `s7` | `adapters/hybrid_llm_map.json` |
+| Self-REF（per-query，三态+abstain） | `d9` | `m1`（cloud/abstain 折算） | `e12` | `s8` | `adapters/self_ref_map.json` |
+| ConsRoute（per-query，三层 tier） | `d10` | `m1/m2`（cloud 无端点） | `e13/e14` | `s9` | `adapters/consroute_map.json` |
+| HybridInfer（per-query，三层 tier） | `d11` | `m1/m2`（cloud 无端点） | `e15/e16` | `s10` | `adapters/hybridinfer_map.json` |
+| RSI-Router（per-subtask，learned） | `d12` | `m0`large / `m1`small | `e17/e18` | `s11` | `adapters/rsi_router_map.json` |
+| Delegent（per-subtask，harness 委派） | `d13` | `m1`（frontier 折算） | `e19` | `s12` | `adapters/delegent_map.json` |
 
 要点：
-- 两个算法的设备抽象 id **解耦**（EdgeRouter 用真实设备 `d0/d1/d2`，AgentRouter 用档位设备
-  `d3/d4/d5`），避免同一抽象 id 承载两种语义；
+- 每个算法的设备抽象 id **解耦**（每个算法独占自己的设备 id），避免同一抽象 id 承载多种语义；
 - 每个 `(device_id, model_id)` 组合都必须登记在 `endpoints.json`（契约「合法 endpoint」硬约束）；
+- cloud tier / frontier 委派没有 `(device, model)` 端点 → 如实标 `is_cloud=true` + null 设备/模型，
+  其选中模型由各组对齐脚本折算为强档 `m0`；
 - 解耦红线：具体设备名/画像名只出现在配置层（`label/uuid/legacy_name` 与 adapter map 的「观测名」列），
   adapter 代码零硬编码。
 
@@ -235,7 +245,7 @@ python baselines.py --answer-table data/answertable/answer_table.json
 ### adapter 契约 + 用法（把路由算法轨迹转成 device_bank 行）
 
 统一接口见 `adapters/contract.py`（`TrajectoryProducerAdapter` Protocol + 5 条硬约束）。
-两个算法各自一个 adapter，只产出同一份 `device_bank.jsonl` step 行，不共用一个类继承体系：
+每个算法各自一个 adapter，只产出同一份 `device_bank.jsonl` step 行，不共用一个类继承体系：
 
 ```bash
 # AgentRouter（device_trajectory.step_to_dict 的 JSONL）
@@ -243,7 +253,33 @@ python -m adapters.agentrouter_adapter --input agentrouter_steps.jsonl --output 
 
 # EdgeRouter（RoutingDecision + DeviceLogRow + Step 的 JSONL）
 python -m adapters.edgerouter_adapter --input edgerouter_steps.jsonl --output device_bank.jsonl
+
+# per-query / per-subtask（T12）：每个算法同样一个 adapter + map
+python -m adapters.hybrid_llm_adapter --input hybrid_llm_steps.jsonl --output device_bank.jsonl
+python -m adapters.self_ref_adapter  --input self_ref_steps.jsonl  --output device_bank.jsonl
+python -m adapters.consroute_adapter --input consroute_steps.jsonl --output device_bank.jsonl
+python -m adapters.hybridinfer_adapter --input hybridinfer_steps.jsonl --output device_bank.jsonl
+python -m adapters.rsi_router_adapter --input rsi_router_steps.jsonl --output device_bank.jsonl
+python -m adapters.delegent_adapter  --input delegent_steps.jsonl  --output device_bank.jsonl
 ```
+
+### 扩组结构级对齐（T12：per-query 4 + per-subtask 2）
+
+在 T8 per-step 组跑通后，`perquery_align.py` / `persubtask_align.py` 把 per-query 4 算法
+与 per-subtask 2 算法在**同一份** `answer_table` 上做结构级对齐（join 统一 judge → 折算 →
+routeability 门禁 → 分单元表头 → 组内帕累托 + baseline 对照）：
+
+```bash
+python -m perquery_align     # → results/perquery_align.json + .md
+python -m persubtask_align   # → results/persubtask_align.json + .md
+```
+
+- **Self-REF abstain 折算落地**：拒答步 `correct` 恒 null（无矩阵判定）、refusal 率作诊断轴，
+  不进质量分母（`perquery_align.selected_model_of` / `refusal_metrics`）。
+- **per-subtask learned vs harness 分开描述、不硬比**：RSI-Router（learned 注入规则跑能力
+  上限对照）与 Delegent（harness 确定性角色映射，无路由信号可评）按范式分开叙述。
+- cloud tier / frontier 委派折算为强档 `m0`（与组内 pick-one 同轴）；成本轴仍占位
+  （云价相对值、端侧摊销/电费 null）→ 帕累托暂缺，待真实单价回填。
 
 ### 如何加一个新路由算法
 
@@ -340,6 +376,13 @@ pytest tests
   `sample_device_bank.jsonl` 带新字段样例行通过，非法枚举/类型/越界值被拒。
 - `test_score.py`：`label_target_model` / RowPass / TrajPass / CostSave / `fill_target_model` + 同模型退化边界。
 - `test_agentrouter_adapter.py` / `test_edgerouter_adapter.py`：三类 Selection / 三 action 映射 + 输出行过 schema。
+- `test_hera_adapter.py` / `test_babr_adapter.py` / `test_hybrid_llm_adapter.py` /
+  `test_self_ref_adapter.py` / `test_consroute_adapter.py` / `test_hybridinfer_adapter.py` /
+  `test_rsi_router_adapter.py` / `test_delegent_adapter.py`：各算法决策语义映射（含 Self-REF
+  三态 abstain、Delegent 委派）+ 输出行过 schema + 零硬编码（映射可覆盖）。
+- `test_perstep_align.py` / `test_perquery_align.py` / `test_persubtask_align.py`：三组结构级
+  对齐的折算纯函数 + join + 合成替身 + driver 端到端（含 abstain 折算、learned vs harness 分档）。
+- `test_contract_membership.py`：10 个 adapter fixture 输出 + 配置自身引用一致性（设备/模型/端点登记）。
 - `test_e2e_smoke.py`：两算法小样 fixtures 跑通 `adapter → schema → analyze → score`（W5 端到端）。
 - `test_device_model_table.py`：静态谱覆盖全部端点、`deployment_ids` 挂载一致性、`status` 标记、Eq.1 延迟口径。
 - `test_energy_capture.py`：能耗口径（`energy_j_per_token` / `energy_j_from_power_w`）、采样预算上限、功率积分、能耗回填聚合、schema 新增 `energy_j`/`deployment_id`/`state_snapshot`。

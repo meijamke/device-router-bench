@@ -235,7 +235,7 @@ def test_endpoint_by_device_model():
     assert C.endpoint_by_device_model("d0", "m0")["endpoint_id"] == "e0"
     # 不存在的 (device, model) 组合 → None。
     assert C.endpoint_by_device_model("d0", "m1") is None
-    assert C.endpoint_by_device_model("d9", "m0") is None
+    assert C.endpoint_by_device_model("d99", "m0") is None
     # 现有函数未被破坏。
     assert C.endpoint_by_device("d0")["endpoint_id"] == "e0"
-    assert C.endpoint_by_device("d9") is None
+    assert C.endpoint_by_device("d99") is None

@@ -10,6 +10,16 @@
     {"endpoint_id": "e6", "device_id": "d6", "model_id": "m1", "deployment_ids": ["default"]},
     {"endpoint_id": "e7", "device_id": "d7", "model_id": "m1", "deployment_ids": ["default"]},
     {"endpoint_id": "e8", "device_id": "d7", "model_id": "m2", "deployment_ids": ["default"]},
-    {"endpoint_id": "e9", "device_id": "d7", "model_id": "m0", "deployment_ids": ["default"]}
+    {"endpoint_id": "e9", "device_id": "d7", "model_id": "m0", "deployment_ids": ["default"]},
+    {"endpoint_id": "e10", "device_id": "d8", "model_id": "m1", "deployment_ids": ["default"]},
+    {"endpoint_id": "e11", "device_id": "d8", "model_id": "m0", "deployment_ids": ["default"]},
+    {"endpoint_id": "e12", "device_id": "d9", "model_id": "m1", "deployment_ids": ["default"]},
+    {"endpoint_id": "e13", "device_id": "d10", "model_id": "m1", "deployment_ids": ["default"]},
+    {"endpoint_id": "e14", "device_id": "d10", "model_id": "m2", "deployment_ids": ["default"]},
+    {"endpoint_id": "e15", "device_id": "d11", "model_id": "m1", "deployment_ids": ["default"]},
+    {"endpoint_id": "e16", "device_id": "d11", "model_id": "m2", "deployment_ids": ["default"]},
+    {"endpoint_id": "e17", "device_id": "d12", "model_id": "m0", "deployment_ids": ["default"]},
+    {"endpoint_id": "e18", "device_id": "d12", "model_id": "m1", "deployment_ids": ["default"]},
+    {"endpoint_id": "e19", "device_id": "d13", "model_id": "m1", "deployment_ids": ["default"]}
   ]
 }

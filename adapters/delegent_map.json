@@ -1,0 +1,10 @@
+{
+  "_comment": "Delegent 观测 id → DeviceRouterBench 抽象 id 的映射（配置层：允许「观测名」）。Delegent 决策 = 每子任务端/云确定性委派（docs/评估12算法-缺口审视.md §2.1 ⑨）：frontier → cloud（无 (device, model) 端点 → is_cloud=true，折算由 persubtask_align.selected_model_of 映射到 m0 强档）、slm → edge（e19 ⇒ d13×m1 端侧 SLM）。这是「委派（确定性角色映射）」语义：不是 learned router（无路由信号可评），与 RSI 的 learned 学习式路由分开描述、不硬比。成本口径为纯货币 $/token（frontier API，可直接进 $ 主轴）。scenario_id 取 scenarios.json：slm 侧唯一边缘端点 e19 ⇒ s12。",
+  "scenario_id": "s12",
+  "devices": {
+    "slm-node": "d13"
+  },
+  "models": {
+    "model:slm": "m1"
+  }
+}
