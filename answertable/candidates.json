@@ -1,0 +1,13 @@
+{
+  "_comment": "answer_table 候选 (model, quant) 列清单（配置层：这里允许出现具体模型名/量化档名，代码不得出现）。quant 维度是 T1 相对 AgentRouter answer_table 的新增：量化会改变正确率。当前 338 prefix workload 的三档 = AgentRouter 云 API 三档（Qwen2.5-7B / Qwen2.5-32B / DeepSeek-V4.1-Flash），quant 均为 fp16（云 API 全精度基线）；int8/int4 是端侧量化档，预留待真机量化后接入（采集工单 T11 或后续）。model_id 复用 models.json 的抽象档位 m0(强)/m1(弱)/m2(中)；m3(MoA 复合) 是虚拟画像、无单一模型可跑分，不进 answer_table 候选。",
+  "quants": [
+    {"quant_id": "fp16", "label": "全精度（云 API 基线）", "note": "云 API 无量化，作为正确率基线"},
+    {"quant_id": "int8", "label": "8-bit 量化（端侧）", "note": "预留：端侧真机量化后接入"},
+    {"quant_id": "int4", "label": "4-bit 量化（端侧）", "note": "预留：端侧真机量化后接入"}
+  ],
+  "candidates": [
+    {"model_id": "m1", "tier": "weak", "api_model": "Qwen/Qwen2.5-7B-Instruct", "quant_ids": ["fp16"], "note": "AgentRouter 弱档"},
+    {"model_id": "m2", "tier": "medium", "api_model": "Qwen/Qwen2.5-32B-Instruct", "quant_ids": ["fp16"], "note": "AgentRouter 中档"},
+    {"model_id": "m0", "tier": "strong", "api_model": "deepseek-ai/DeepSeek-V4.1-Flash", "quant_ids": ["fp16"], "note": "AgentRouter 强档"}
+  ]
+}
