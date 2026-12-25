@@ -150,6 +150,28 @@ python score.py --bank device_bank.jsonl
   配合 `score.fill_target_model(rows, candidates_by_prefix)`（键 `"instance@step"`；`python score.py --bank ... --candidates <json>` 会自动回填再打分，对应 W5 端到端打通）。
 - **同模型退化**：数据里 model 与 target 合并后只唯一一种模型时 `score()` 返回 `None`，不把同模型数据当 capability 打分。
 
+### routeability 门禁 + baseline 集（横比前必过）
+
+横比前先过 routeability 门禁（`headroom = oracle_acc − single_best_acc`，低于阈值判
+not-routeable 并停在此处），再报 baseline 集增益（SBS / 随机路由 / always-cloud /
+always-edge / Oracle 五个无学习对照，缺一不可）：
+
+```bash
+# 先报 routeability 门禁（headroom）→ 再报 baseline 集增益（vs SBS）
+# 直接吃 T1 的离线 data/answertable/answer_table.json（{meta, table}），默认按 test split 评测
+python baselines.py --answer-table data/answertable/answer_table.json
+```
+
+- 输入 `answer_table.json` 支持两种形态：T1 离线文件 `{meta, table}`（默认按 `meta.split.test`
+  评测，`--split test|train|all` 可切换），或裸 `{prefix: {模型列: correct|{correct,...}}}`。
+  带 quant 维度时列展开为 `model@quant`。`correct ∈ {True, False, None}`，`None` 未判定按未通过处理。
+- `--threshold` 是门禁阈值（headroom 低于它判 not-routeable）；`--margin` 是部署边际（MARC：
+  headroom ≥ threshold+margin 才部署，见 `routeability.should_deploy`）。
+- `--cloud` / `--edge` 覆盖 always-cloud / always-edge 的列（默认取 `answertable/candidates.json`
+  的 strong/weak 档，即 `m0@fp16`/`m1@fp16`；无 candidates 时回退 `models.json` 最强/最弱档）。
+- 纯函数库：`routeability.audit` / `routeability.should_deploy` / `baselines.baseline_accs`，
+  见 [`ARCHITECTURE.md`](ARCHITECTURE.md) §15。
+
 ### adapter 契约 + 用法（把路由算法轨迹转成 device_bank 行）
 
 统一接口见 `adapters/contract.py`（`TrajectoryProducerAdapter` Protocol + 5 条硬约束）。
@@ -213,5 +235,7 @@ pytest tests
 - `test_agentrouter_adapter.py` / `test_edgerouter_adapter.py`：三类 Selection / 三 action 映射 + 输出行过 schema。
 - `test_e2e_smoke.py`：两算法小样 fixtures 跑通 `adapter → schema → analyze → score`（W5 端到端）。
 - `test_device_model_table.py`：静态谱覆盖全部端点、`deployment_ids` 挂载一致性、`status` 标记、Eq.1 延迟口径。
+- `test_routeability.py`：`to_evals` 归一（裸/cell/quant 三形态）+ `audit`（headroom/判决）+ `should_deploy`（MARC）。
+- `test_baselines.py`：SBS/Random/always-cloud/always-edge/Oracle 五 baseline + 报告顺序（先门禁、后增益）。
 
 三轴对比口径与结果见 [`docs/三轴对比-质量成本延迟.md`](docs/三轴对比-质量成本延迟.md) 与 [`docs/三轴对比结果.json`](docs/三轴对比结果.json)。

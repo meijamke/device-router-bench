@@ -155,3 +155,30 @@ CASES 指向内置 `data/legacy_pair/cases20.txt`（L19），输出到 `runs/abc
   标「相对值」不入主前沿。
 - **占位如实标注**：`price_usd_per_mtok` 仍占位、`amort_usd_per_s`/`wh_per_s` 为 null（未定价），
   不假装已定价；待真实单价/摊销价/电价回填（T9/T10/T11）。
+
+## 16. routeability 门禁 + baseline 集（横比前必过，T6）
+
+横比前必过一道门禁（`docs/横向可比性审视.md` §C6 / §5.4 工单 ⑤），防「路由有增益」
+虚高（R5/R2）：
+
+- **routeability 门禁**（`routeability.py`）：在组内共同评测集（T1 的 `answer_table`）上算
+  `headroom = oracle_acc − single_best_acc`（oracle = 每 prefix 任一模型对；single_best = 最强单模型）。
+  `headroom < 阈值` → 判 **not-routeable**，横比停在这里（G15）。实现参考
+  `meijamke/edge-router/src/routeability.py`（`audit` / `should_deploy`）。
+- **部署承诺（MARC）**：只在 `headroom ≥ 阈值 + margin` 时部署（`routeability.should_deploy`），
+  不在审计边界上部署（2611.20417）。
+- **baseline 集固化**（`baselines.py`）：**SBS + 随机路由 + always-cloud + always-edge + Oracle**
+  五个无学习对照，每单元缺一不可（`BASELINE_SET` 元组）。always-cloud/always-edge 在质量矩阵
+  语境下 = 「永远选最强/最弱档列」（T1 `answertable/candidates.json` 的 `tier` weak/medium/strong，
+  列键 `model@quant`；无 candidates 时回退 `models.json` 的 `capability` 最强/最弱档）；真正的
+  部署层 cloud/edge 折算（成本/延迟轴）在 T4 cost_model 与 T5 harness 落地。
+- **报告顺序固定**：先报 routeability 门禁（headroom）→ 再报 baseline 集增益（vs SBS），见
+  `baselines.evaluate`（返回键序 `routeability` → `baselines`）。Oracle 的 gain = headroom，
+  即路由能拿到的最大增益。
+
+`answer_table` 三种单元格形态都可吃（`routeability.to_evals` 归一）：裸 `True/False/None`、
+完整单元格 `{"correct": ...}`、带 quant 维度的 `{model: {quant: {"correct": ...}}}`（展开为
+`model@quant` 列，对齐 T1 的 `AnswerEntry` / `CandidateSpec.column_key`）。`correct is None`
+（未判定）不猜，按未通过处理（与 `score.py` RowPass 一致）。离线文件两种形态都可读
+（`routeability.load_answer_table`）：T1 的 `{"meta": {...}, "table": {...}}`（默认按
+`meta.split.test` 评测，`routeability.select_split`），或裸 `{prefix: {...}}` 表。
