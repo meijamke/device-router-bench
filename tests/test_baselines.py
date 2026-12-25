@@ -51,16 +51,27 @@ def test_always_cloud_edge_explicit():
     assert B.always_edge_acc(evals, edge="m1") == pytest.approx(1 / 3)
 
 
-def test_cloud_edge_model_from_config():
-    # models.json capability：m0=3、m1=1、m2=2、m3=3 → cloud=m0（并列取最小）、edge=m1。
-    assert B.cloud_model() == "m0"
-    assert B.edge_model() == "m1"
+def test_cloud_edge_column_from_candidates():
+    # candidates.json tier：m1=weak、m2=medium、m0=strong → cloud=m0@fp16、edge=m1@fp16。
+    assert B.cloud_column() == "m0@fp16"
+    assert B.edge_column() == "m1@fp16"
 
 
-def test_always_cloud_edge_default_from_capability():
-    evals = _evals()
-    assert B.always_cloud_acc(evals) == pytest.approx(2 / 3)  # 默认 cloud=m0
-    assert B.always_edge_acc(evals) == pytest.approx(1 / 3)   # 默认 edge=m1
+def test_tier_column_from_capability_fallback():
+    # 回退路径：models.json capability m0=3、m1=1 → strong=m0、weak=m1（裸 model_id）。
+    assert B._tier_column_from_capability("strong") == "m0"
+    assert B._tier_column_from_capability("weak") == "m1"
+
+
+def test_always_cloud_edge_default_from_candidates():
+    # 与真实 answer_table 同构的 quant 表（列 m0@fp16/m1@fp16/m2@fp16）。
+    table = {
+        "p0": {"m0": {"fp16": {"correct": True}}, "m1": {"fp16": {"correct": False}}, "m2": {"fp16": {"correct": False}}},
+        "p1": {"m0": {"fp16": {"correct": True}}, "m1": {"fp16": {"correct": False}}, "m2": {"fp16": {"correct": True}}},
+    }
+    evals = R.to_evals(table)
+    assert B.always_cloud_acc(evals) == pytest.approx(1.0)  # 默认 cloud=m0@fp16
+    assert B.always_edge_acc(evals) == pytest.approx(0.0)   # 默认 edge=m1@fp16
 
 
 def test_always_column_acc_not_in_pool_returns_none():
@@ -128,3 +139,17 @@ def test_main_cli_reports_gate_first(tmp_path, capsys, monkeypatch):
     out = json.loads(capsys.readouterr().out)
     assert list(out.keys()) == ["routeability", "baselines"]
     assert out["routeability"]["verdict"] == "routeable"
+
+
+def test_main_cli_wrapped_file_with_test_split(tmp_path, capsys, monkeypatch):
+    # T1 离线文件形态 {meta, table}：默认 --split test 只评 meta.split.test 的 prefix。
+    at = tmp_path / "answer_table.json"
+    at.write_text(json.dumps({
+        "meta": {"split": {"test": ["p2"]}},
+        "table": TABLE_A,
+    }), encoding="utf-8")
+    monkeypatch.setattr(sys, "argv", ["baselines.py", "--answer-table", str(at)])
+    B.main()
+    out = json.loads(capsys.readouterr().out)
+    # 只评 p2（m0=False, m1=True）→ n_prefixes=1。
+    assert out["routeability"]["n_prefixes"] == 1

@@ -23,6 +23,8 @@ always-edge 用）不在本模块，见 ``baselines.py``。
 """
 from __future__ import annotations
 
+import json
+import pathlib
 from dataclasses import asdict, dataclass
 
 
@@ -45,11 +47,14 @@ class RouteabilityReport:
 def _cell_correct(cell) -> bool | None:
     """读一个 answer_table 单元格的 ``correct``。
 
-    单元格两种形态：裸 ``True/False/None``，或完整单元格 dict ``{"correct": ...}``。
+    单元格两种形态：裸 ``True/False/None``，或完整单元格 dict ``{"correct": ...}``；
+    也兼容带 ``.correct`` 属性的对象（如 ``answertable.types.AnswerEntry``）。
     其它无法识别的值一律返回 None（不猜）。
     """
     if isinstance(cell, dict):
         return cell.get("correct")
+    if hasattr(cell, "correct") and not isinstance(cell, (bool, int, float, str, type(None))):
+        return cell.correct
     if cell is True or cell is False or cell is None:
         return cell
     return None
@@ -143,3 +148,31 @@ def should_deploy(headroom: float, threshold: float, margin: float) -> bool:
 def report_dict(answer_table: dict, headroom_threshold: float = 0.05) -> dict:
     """把判决序列化成 dict（CLI/下游用）。"""
     return asdict(audit_answer_table(answer_table, headroom_threshold))
+
+
+def load_answer_table(path: str | pathlib.Path) -> tuple[dict, dict | None]:
+    """读离线 answer_table 文件，返回 ``(table, meta)``。
+
+    兼容两种形态：T1 的离线文件 ``{"meta": {...}, "table": {...}}``（返回其
+    ``table`` 与 ``meta``），或裸 table ``{prefix: {...}}``（meta 返回 None）。
+    JSON 用 ``utf-8-sig`` 读（容忍 Windows BOM）。
+    """
+    data = json.loads(pathlib.Path(path).read_text(encoding="utf-8-sig"))
+    if isinstance(data, dict) and isinstance(data.get("table"), dict) and isinstance(data.get("meta"), dict):
+        return data["table"], data["meta"]
+    return data, None
+
+
+def select_split(table: dict, meta: dict | None, split: str = "test") -> dict:
+    """按 ``meta["split"][split]`` 过滤 answer_table 的 prefix。
+
+    C1：学得式算法只在 train 标定、**全部在 test 上评测**，故默认 ``test``。
+    ``split == "all"``、无 meta、或 meta 缺该 split 时原样返回整张表（不截断）。
+    """
+    if split == "all" or not meta:
+        return table
+    prefixes = (meta.get("split") or {}).get(split)
+    if not prefixes:
+        return table
+    keep = set(prefixes)
+    return {pid: cells for pid, cells in table.items() if pid in keep}

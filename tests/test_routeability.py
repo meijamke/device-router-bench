@@ -4,6 +4,7 @@
     pytest tests/test_routeability.py
 """
 
+import json
 import sys
 from pathlib import Path
 
@@ -127,3 +128,36 @@ def test_report_dict_serializes():
     assert d["verdict"] == "routeable"
     assert {"n_prefixes", "columns", "single_best_column", "single_best_acc",
             "oracle_acc", "beta", "headroom", "verdict"} <= set(d)
+
+
+# ---- load_answer_table / select_split（离线文件 {meta, table}）------------------
+
+def test_load_answer_table_wrapped(tmp_path):
+    f = tmp_path / "at.json"
+    f.write_text(json.dumps({"meta": {"split": {"test": ["p2"]}}, "table": {"p2": {"m0": True}}}),
+                 encoding="utf-8")
+    table, meta = R.load_answer_table(f)
+    assert table == {"p2": {"m0": True}}
+    assert meta == {"split": {"test": ["p2"]}}
+
+
+def test_load_answer_table_bare(tmp_path):
+    f = tmp_path / "at.json"
+    f.write_text(json.dumps({"p0": {"m0": True}}), encoding="utf-8")
+    table, meta = R.load_answer_table(f)
+    assert table == {"p0": {"m0": True}}
+    assert meta is None
+
+
+def test_select_split_filters_test():
+    table = {"p0": {"m0": True}, "p1": {"m1": False}, "p2": {"m2": True}}
+    meta = {"split": {"test": ["p2"], "train": ["p0", "p1"]}}
+    assert R.select_split(table, meta, "test") == {"p2": {"m2": True}}
+    assert R.select_split(table, meta, "train") == {"p0": {"m0": True}, "p1": {"m1": False}}
+    assert R.select_split(table, meta, "all") == table
+
+
+def test_select_split_no_meta_or_missing_split_returns_all():
+    table = {"p0": {"m0": True}}
+    assert R.select_split(table, None, "test") == table
+    assert R.select_split(table, {"split": {}}, "test") == table

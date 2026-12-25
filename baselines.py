@@ -15,10 +15,11 @@ Oracle** 五个无学习对照，任何评测单元都不允许缺其一（R5「
 - **always-edge**：永远选「最弱档」（edge）模型。
 - **Oracle**：每个 prefix 只要有任一模型对即算对（质量上界）。
 
-cloud/edge 的模型档位取自 ``models.json`` 的 ``capability``（1弱<2中<3强）：
-cloud = capability 最大档、edge = capability 最小档（并列取 model_id 字典序最小者，
-保证确定性）。这是质量矩阵语境下的「最强/最弱」代理；真正的部署层 cloud/edge
-折算（成本/延迟轴）在 T4 cost_model 与 T5 harness 落地，本模块只固化质量对照。
+cloud/edge 的档位取自 T1 的 ``answertable/candidates.json`` 的 ``tier``
+（weak/medium/strong）：cloud = strong 档、edge = weak 档（并列取字典序最小者，保证
+确定性；无 candidates 时回退 ``models.json`` 的 ``capability`` 最强/最弱档）。这是
+质量矩阵语境下的「最强/最弱」代理；真正的部署层 cloud/edge 折算（成本/延迟轴）在
+T4 cost_model 与 T5 harness 落地，本模块只固化质量对照。
 
 报告顺序固定（`docs/横向可比性审视.md` §C4）：**先报 routeability 门禁
 （headroom）→ 再报 baseline 集增益（vs SBS）**，见 :func:`evaluate`。
@@ -78,26 +79,42 @@ def oracle_acc(evals: list[dict[str, int]]) -> float | None:
     return sum(1 for e in evals if any(v == 1 for v in e.values())) / n
 
 
-def _tier_models(tier: str) -> list[str]:
-    """按 ``models.json`` 的 capability 取档：``cloud``=最强档、``edge``=最弱档。"""
+def _tier_column_from_candidates(tier: str) -> str | None:
+    """从 T1 的 ``answertable/candidates.json`` 取某 tier 的列键（``model@quant``）。
+
+    候选清单里每个 ``(model, quant)`` 列带 ``tier``（weak/medium/strong）；cloud=strong、
+    edge=weak。并列取字典序最小者（确定性）。读不到（无 answertable 或该 tier 无列）
+    返回 None。
+    """
+    try:
+        from answertable.candidates import load_candidates  # noqa: F401
+    except Exception:
+        return None
+    cols = sorted(c.column_key for c in load_candidates() if c.tier == tier)
+    return cols[0] if cols else None
+
+
+def _tier_column_from_capability(tier: str) -> str | None:
+    """回退：按 ``models.json`` 的 capability 取档（``strong``=最强、``weak``=最弱）。"""
     cap = C.capability_map()
     if not cap:
-        return []
+        return None
     values = sorted(set(cap.values()))
-    target = max(values) if tier == "cloud" else min(values)
-    return sorted(m for m, c in cap.items() if c == target)
-
-
-def cloud_model() -> str | None:
-    """最强档模型（并列取 model_id 字典序最小者）；无模型返回 None。"""
-    models = _tier_models("cloud")
+    target = max(values) if tier == "strong" else min(values)
+    models = sorted(m for m, c in cap.items() if c == target)
     return models[0] if models else None
 
 
-def edge_model() -> str | None:
-    """最弱档模型（并列取 model_id 字典序最小者）；无模型返回 None。"""
-    models = _tier_models("edge")
-    return models[0] if models else None
+def cloud_column() -> str | None:
+    """always-cloud 的默认列：candidates.json 的 strong 档（``model@quant``）；
+    无 candidates 时回退 models.json 最强档（裸 ``model_id``）。"""
+    return _tier_column_from_candidates("strong") or _tier_column_from_capability("strong")
+
+
+def edge_column() -> str | None:
+    """always-edge 的默认列：candidates.json 的 weak 档（``model@quant``）；
+    无 candidates 时回退 models.json 最弱档（裸 ``model_id``）。"""
+    return _tier_column_from_candidates("weak") or _tier_column_from_capability("weak")
 
 
 def _always_column_acc(evals: list[dict[str, int]], model: str | None) -> float | None:
@@ -114,13 +131,13 @@ def _always_column_acc(evals: list[dict[str, int]], model: str | None) -> float 
 
 
 def always_cloud_acc(evals: list[dict[str, int]], cloud: str | None = None) -> float | None:
-    """永远选 cloud（最强档）模型。``cloud`` 未显式给定时用 :func:`cloud_model`。"""
-    return _always_column_acc(evals, cloud_model() if cloud is None else cloud)
+    """永远选 cloud（strong 档）列。``cloud`` 未显式给定时用 :func:`cloud_column`。"""
+    return _always_column_acc(evals, cloud_column() if cloud is None else cloud)
 
 
 def always_edge_acc(evals: list[dict[str, int]], edge: str | None = None) -> float | None:
-    """永远选 edge（最弱档）模型。``edge`` 未显式给定时用 :func:`edge_model`。"""
-    return _always_column_acc(evals, edge_model() if edge is None else edge)
+    """永远选 edge（weak 档）列。``edge`` 未显式给定时用 :func:`edge_column`。"""
+    return _always_column_acc(evals, edge_column() if edge is None else edge)
 
 
 def baseline_accs(evals: list[dict[str, int]], cloud: str | None = None, edge: str | None = None) -> dict[str, float | None]:
@@ -187,14 +204,17 @@ def evaluate(
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--answer-table", required=True,
-                    help='answer_table JSON：{prefix: {列: correct|{correct,...}}}')
+                    help='answer_table JSON：T1 离线文件 {meta, table} 或裸 {prefix: {列: ...}}')
+    ap.add_argument("--split", choices=["test", "train", "all"], default="test",
+                    help="评测 split（默认 test，对齐 C1「全部在 test 上评测」；裸表无 meta 时自动退回 all）")
     ap.add_argument("--threshold", type=float, default=0.05, help="headroom 门禁阈值（默认 0.05）")
     ap.add_argument("--margin", type=float, default=0.0, help="MARC 部署边际（默认 0）")
-    ap.add_argument("--cloud", default=None, help="覆盖 cloud 模型列（默认取最强档）")
-    ap.add_argument("--edge", default=None, help="覆盖 edge 模型列（默认取最弱档）")
+    ap.add_argument("--cloud", default=None, help="覆盖 cloud 列（默认取 candidates strong 档）")
+    ap.add_argument("--edge", default=None, help="覆盖 edge 列（默认取 candidates weak 档）")
     args = ap.parse_args()
 
-    table = json.loads(pathlib.Path(args.answer_table).read_text(encoding="utf-8-sig"))
+    table, meta = R.load_answer_table(args.answer_table)
+    table = R.select_split(table, meta, args.split)
     result = evaluate(table, args.threshold, args.margin, args.cloud, args.edge)
     # 顺序已在 evaluate 里固定：先 routeability，再 baselines。
     print(json.dumps(result, ensure_ascii=False, indent=2))

@@ -169,13 +169,16 @@ CASES 指向内置 `data/legacy_pair/cases20.txt`（L19），输出到 `runs/abc
   不在审计边界上部署（2611.20417）。
 - **baseline 集固化**（`baselines.py`）：**SBS + 随机路由 + always-cloud + always-edge + Oracle**
   五个无学习对照，每单元缺一不可（`BASELINE_SET` 元组）。always-cloud/always-edge 在质量矩阵
-  语境下 = 「永远选最强/最弱档模型」（`models.json` 的 `capability` 1弱<2中<3强，并列取
-  model_id 字典序最小）；真正的部署层 cloud/edge 折算（成本/延迟轴）在 T4 cost_model 与
-  T5 harness 落地。
+  语境下 = 「永远选最强/最弱档列」（T1 `answertable/candidates.json` 的 `tier` weak/medium/strong，
+  列键 `model@quant`；无 candidates 时回退 `models.json` 的 `capability` 最强/最弱档）；真正的
+  部署层 cloud/edge 折算（成本/延迟轴）在 T4 cost_model 与 T5 harness 落地。
 - **报告顺序固定**：先报 routeability 门禁（headroom）→ 再报 baseline 集增益（vs SBS），见
   `baselines.evaluate`（返回键序 `routeability` → `baselines`）。Oracle 的 gain = headroom，
   即路由能拿到的最大增益。
 
 `answer_table` 三种单元格形态都可吃（`routeability.to_evals` 归一）：裸 `True/False/None`、
 完整单元格 `{"correct": ...}`、带 quant 维度的 `{model: {quant: {"correct": ...}}}`（展开为
-`model@quant` 列）。`correct is None`（未判定）不猜，按未通过处理（与 `score.py` RowPass 一致）。
+`model@quant` 列，对齐 T1 的 `AnswerEntry` / `CandidateSpec.column_key`）。`correct is None`
+（未判定）不猜，按未通过处理（与 `score.py` RowPass 一致）。离线文件两种形态都可读
+（`routeability.load_answer_table`）：T1 的 `{"meta": {...}, "table": {...}}`（默认按
+`meta.split.test` 评测，`routeability.select_split`），或裸 `{prefix: {...}}` 表。
