@@ -86,6 +86,54 @@ def test_new_fields_all_set_pass():
     )
 
 
+# ---- 新增可选字段：state_snapshot + itl_ms + deployment（T9）--------------------
+
+def test_latency_state_fields_all_set_pass():
+    load_validator().validate(
+        minimal_row(
+            latency_measured=True,
+            latency_ms=900.0,
+            ttft_ms=120.0,
+            itl_ms=20.0,
+            state_snapshot={
+                "thermal_headroom": 15.0,
+                "battery_pct": 80,
+                "load": 0.4,
+                "network_rtt_ms": 12.0,
+            },
+            deployment_id="q4km",
+            quant_id="q4_K_M",
+        )
+    )
+
+
+def test_state_snapshot_null_values_pass():
+    load_validator().validate(
+        minimal_row(
+            state_snapshot={
+                "thermal_headroom": None,
+                "battery_pct": None,
+                "load": None,
+                "network_rtt_ms": None,
+            }
+        )
+    )
+
+
+@pytest.mark.parametrize(
+    "bad",
+    [
+        {"itl_ms": -1},                          # itl 负数越界
+        {"state_snapshot": "hot"},               # state_snapshot 必须是对象
+        {"state_snapshot": {"load": "high"}},    # load 只接受 number/null
+        {"deployment_id": ""},                   # deployment_id 非空
+    ],
+)
+def test_latency_state_negative_cases_rejected(bad):
+    with pytest.raises(jsonschema.ValidationError):
+        load_validator().validate(minimal_row(**bad))
+
+
 # ---- 新增可选字段：signals + 输出规范化（T2）----------------------------------
 
 def test_signals_object_all_subfields_pass():
