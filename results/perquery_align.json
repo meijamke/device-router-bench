@@ -1,0 +1,450 @@
+{
+  "routeability": {
+    "routeability": {
+      "n_prefixes": 71,
+      "columns": [
+        "m0@fp16",
+        "m1@fp16",
+        "m2@fp16"
+      ],
+      "single_best_column": "m0@fp16",
+      "single_best_acc": 0.929577,
+      "oracle_acc": 0.971831,
+      "beta": 0.028169,
+      "headroom": 0.042254,
+      "verdict": "not-routeable",
+      "deploy": false
+    },
+    "baselines": {
+      "SBS": {
+        "acc": 0.929577,
+        "gain_vs_sbs": 0.0
+      },
+      "Random": {
+        "acc": 0.676056,
+        "gain_vs_sbs": -0.253521
+      },
+      "always-cloud": {
+        "acc": 0.929577,
+        "gain_vs_sbs": 0.0
+      },
+      "always-edge": {
+        "acc": 0.478873,
+        "gain_vs_sbs": -0.450704
+      },
+      "Oracle": {
+        "acc": 0.971831,
+        "gain_vs_sbs": 0.042254
+      }
+    }
+  },
+  "per-query": {
+    "members": [
+      "Hybrid-LLM",
+      "Self-REF",
+      "ConsRoute",
+      "HybridInfer"
+    ],
+    "algorithms": [
+      {
+        "key": "hybrid-llm",
+        "name": "Hybrid-LLM",
+        "unit": "per-query",
+        "paradigm": "pick-one",
+        "decision_semantics": "pick-one（cascade 阈值门）",
+        "verdict": "真比",
+        "note": "补数据/口径后同轴比（质量 BART score、成本无量纲占比待折算 $）",
+        "n_steps": 71,
+        "n_instances": 71,
+        "layer1": {
+          "device_ratio": {
+            "s7": {
+              "d8": 71
+            }
+          },
+          "model_ratio": {
+            "s7": {
+              "m0": 40,
+              "m1": 31
+            }
+          },
+          "agent_device_model_time": {
+            "user": {
+              "d8": {
+                "m0": 0.0,
+                "m1": 0.0
+              }
+            }
+          },
+          "avg_wall_by_scenario": {
+            "s7": 0.0
+          }
+        },
+        "layer2": {
+          "RowPass": {
+            "pass": 48,
+            "total": 71,
+            "rate": 0.6761
+          },
+          "TrajPass": {
+            "pass": 48,
+            "total": 71,
+            "rate": 0.6761
+          },
+          "CostSave": {
+            "total": null,
+            "n": 0,
+            "mean": null
+          }
+        },
+        "quality": {
+          "rowpass_rate": 0.676056338028169,
+          "rowpass_pass": 48,
+          "rowpass_total": 71,
+          "trajpass_rate": 0.676056338028169,
+          "trajpass_pass": 48,
+          "trajpass_total": 71,
+          "n_judged": 71,
+          "n_total": 71,
+          "ci95": [
+            0.5633802816901409,
+            0.7887323943661971
+          ],
+          "routing_accuracy": 0.676056338028169,
+          "refusal": {
+            "n_abstain": 0,
+            "refusal_rate": 0.0
+          }
+        },
+        "cost": {
+          "model_cost_mean": null,
+          "net_cost_mean": null,
+          "net_cost_strict_mean": null,
+          "cost_save_net_mean": null,
+          "router_overhead_mean": null,
+          "router_overhead_recorded": 0,
+          "n_model_cost": 0,
+          "n_net_cost": 0,
+          "n_cost_save_net": 0
+        },
+        "latency": {
+          "mean_seconds": 0.0,
+          "mean_measured_seconds": null,
+          "n_latency": 71,
+          "n_measured": 0,
+          "latency_measured_any": false
+        },
+        "l_dcg": {
+          "score": null,
+          "n": 0
+        },
+        "acc_at_1_l": {
+          "score": null,
+          "n": 0
+        }
+      },
+      {
+        "key": "self-ref",
+        "name": "Self-REF",
+        "unit": "per-query",
+        "paradigm": "pick-one + abstain",
+        "decision_semantics": "pick-one + abstain",
+        "verdict": "参考",
+        "note": "abstain 三态需折算进二值 correct 轴后作对照",
+        "n_steps": 71,
+        "n_instances": 71,
+        "layer1": {
+          "device_ratio": {
+            "s8": {
+              "d9": 47,
+              "null": 24
+            }
+          },
+          "model_ratio": {
+            "s8": {
+              "m1": 47,
+              "null": 24
+            }
+          },
+          "agent_device_model_time": {
+            "user": {
+              "null": {
+                "null": 0.0
+              },
+              "d9": {
+                "m1": 0.0
+              }
+            }
+          },
+          "avg_wall_by_scenario": {
+            "s8": 0.0
+          }
+        },
+        "layer2": null,
+        "quality": {
+          "rowpass_rate": 0.6956521739130435,
+          "rowpass_pass": 32,
+          "rowpass_total": 46,
+          "trajpass_rate": 0.6956521739130435,
+          "trajpass_pass": 32,
+          "trajpass_total": 46,
+          "n_judged": 46,
+          "n_total": 71,
+          "ci95": [
+            0.5652173913043478,
+            0.8260869565217391
+          ],
+          "routing_accuracy": 0.6956521739130435,
+          "refusal": {
+            "n_abstain": 25,
+            "refusal_rate": 0.352112676056338
+          }
+        },
+        "cost": {
+          "model_cost_mean": null,
+          "net_cost_mean": null,
+          "net_cost_strict_mean": null,
+          "cost_save_net_mean": null,
+          "router_overhead_mean": null,
+          "router_overhead_recorded": 0,
+          "n_model_cost": 0,
+          "n_net_cost": 0,
+          "n_cost_save_net": 0
+        },
+        "latency": {
+          "mean_seconds": 0.0,
+          "mean_measured_seconds": null,
+          "n_latency": 71,
+          "n_measured": 0,
+          "latency_measured_any": false
+        },
+        "l_dcg": {
+          "score": null,
+          "n": 0
+        },
+        "acc_at_1_l": {
+          "score": null,
+          "n": 0
+        }
+      },
+      {
+        "key": "consroute",
+        "name": "ConsRoute",
+        "unit": "per-query",
+        "paradigm": "pick-one",
+        "decision_semantics": "pick-one",
+        "verdict": "真比",
+        "note": "成本 = 激活参数×token（相对值，不入主前沿）",
+        "n_steps": 71,
+        "n_instances": 71,
+        "layer1": {
+          "device_ratio": {
+            "s9": {
+              "d10": 46,
+              "null": 25
+            }
+          },
+          "model_ratio": {
+            "s9": {
+              "m1": 22,
+              "null": 25,
+              "m2": 24
+            }
+          },
+          "agent_device_model_time": {
+            "user": {
+              "null": {
+                "null": 0.0
+              },
+              "d10": {
+                "m1": 0.0,
+                "m2": 0.0
+              }
+            }
+          },
+          "avg_wall_by_scenario": {
+            "s9": 0.0
+          }
+        },
+        "layer2": {
+          "RowPass": {
+            "pass": 52,
+            "total": 71,
+            "rate": 0.7324
+          },
+          "TrajPass": {
+            "pass": 52,
+            "total": 71,
+            "rate": 0.7324
+          },
+          "CostSave": {
+            "total": null,
+            "n": 0,
+            "mean": null
+          }
+        },
+        "quality": {
+          "rowpass_rate": 0.7323943661971831,
+          "rowpass_pass": 52,
+          "rowpass_total": 71,
+          "trajpass_rate": 0.7323943661971831,
+          "trajpass_pass": 52,
+          "trajpass_total": 71,
+          "n_judged": 71,
+          "n_total": 71,
+          "ci95": [
+            0.6338028169014085,
+            0.8309859154929577
+          ],
+          "routing_accuracy": 0.7323943661971831,
+          "refusal": {
+            "n_abstain": 0,
+            "refusal_rate": 0.0
+          }
+        },
+        "cost": {
+          "model_cost_mean": null,
+          "net_cost_mean": null,
+          "net_cost_strict_mean": null,
+          "cost_save_net_mean": null,
+          "router_overhead_mean": null,
+          "router_overhead_recorded": 0,
+          "n_model_cost": 0,
+          "n_net_cost": 0,
+          "n_cost_save_net": 0
+        },
+        "latency": {
+          "mean_seconds": 0.0,
+          "mean_measured_seconds": null,
+          "n_latency": 71,
+          "n_measured": 0,
+          "latency_measured_any": false
+        },
+        "l_dcg": {
+          "score": null,
+          "n": 0
+        },
+        "acc_at_1_l": {
+          "score": null,
+          "n": 0
+        }
+      },
+      {
+        "key": "hybridinfer",
+        "name": "HybridInfer",
+        "unit": "per-query",
+        "paradigm": "pick-one",
+        "decision_semantics": "pick-one",
+        "verdict": "真比",
+        "note": "成本 USD-query 可直接进 $ 主轴",
+        "n_steps": 71,
+        "n_instances": 71,
+        "layer1": {
+          "device_ratio": {
+            "s10": {
+              "d11": 46,
+              "null": 25
+            }
+          },
+          "model_ratio": {
+            "s10": {
+              "m1": 22,
+              "null": 25,
+              "m2": 24
+            }
+          },
+          "agent_device_model_time": {
+            "user": {
+              "null": {
+                "null": 0.0
+              },
+              "d11": {
+                "m1": 0.0,
+                "m2": 0.0
+              }
+            }
+          },
+          "avg_wall_by_scenario": {
+            "s10": 0.0
+          }
+        },
+        "layer2": {
+          "RowPass": {
+            "pass": 52,
+            "total": 71,
+            "rate": 0.7324
+          },
+          "TrajPass": {
+            "pass": 52,
+            "total": 71,
+            "rate": 0.7324
+          },
+          "CostSave": {
+            "total": null,
+            "n": 0,
+            "mean": null
+          }
+        },
+        "quality": {
+          "rowpass_rate": 0.7323943661971831,
+          "rowpass_pass": 52,
+          "rowpass_total": 71,
+          "trajpass_rate": 0.7323943661971831,
+          "trajpass_pass": 52,
+          "trajpass_total": 71,
+          "n_judged": 71,
+          "n_total": 71,
+          "ci95": [
+            0.6338028169014085,
+            0.8309859154929577
+          ],
+          "routing_accuracy": 0.7323943661971831,
+          "refusal": {
+            "n_abstain": 0,
+            "refusal_rate": 0.0
+          }
+        },
+        "cost": {
+          "model_cost_mean": null,
+          "net_cost_mean": null,
+          "net_cost_strict_mean": null,
+          "cost_save_net_mean": null,
+          "router_overhead_mean": null,
+          "router_overhead_recorded": 0,
+          "n_model_cost": 0,
+          "n_net_cost": 0,
+          "n_cost_save_net": 0
+        },
+        "latency": {
+          "mean_seconds": 0.0,
+          "mean_measured_seconds": null,
+          "n_latency": 71,
+          "n_measured": 0,
+          "latency_measured_any": false
+        },
+        "l_dcg": {
+          "score": null,
+          "n": 0
+        },
+        "acc_at_1_l": {
+          "score": null,
+          "n": 0
+        }
+      }
+    ],
+    "pareto": {
+      "points": [],
+      "frontier": [],
+      "aiq": null,
+      "hypervolume": null,
+      "hypervolume_reference": null
+    }
+  },
+  "notes": [
+    "质量矩阵判定覆盖：judged 213 / unjudged 0（correct 已回填，None 保留不猜）",
+    "RowPass/路由正确率 = 真实值；routeability 门禁 headroom=0.042254 → not-routeable",
+    "Self-REF abstain 折算落地：abstain 步 correct 恒 None（拒答无判定）、refusal 率作诊断轴，不进质量分母",
+    "cloud tier 折算落地：Hybrid-LLM large / ConsRoute cloud / HybridInfer cloud / Self-REF cloud 均折算为强档 m0",
+    "成本轴仍占位：云价 price_usd_per_mtok 为占位相对值、端侧 amort/wh 为 null → 帕累托暂缺（成本轴占位，非结构缺失；tokens_in/out 已回填，待真实单价回填即可折算 $）"
+  ]
+}

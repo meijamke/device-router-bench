@@ -8,6 +8,12 @@
     {"device_id": "d4", "label": "AgentRouter 中档设备", "uuid": null, "legacy_name": null, "amort_usd_per_s": null, "wh_per_s": null},
     {"device_id": "d5", "label": "AgentRouter 强档设备", "uuid": null, "legacy_name": null, "amort_usd_per_s": null, "wh_per_s": null},
     {"device_id": "d6", "label": "Hera 边缘设备", "uuid": null, "legacy_name": null, "amort_usd_per_s": null, "wh_per_s": null},
-    {"device_id": "d7", "label": "BABR 计算节点", "uuid": null, "legacy_name": null, "amort_usd_per_s": null, "wh_per_s": null}
+    {"device_id": "d7", "label": "BABR 计算节点", "uuid": null, "legacy_name": null, "amort_usd_per_s": null, "wh_per_s": null},
+    {"device_id": "d8", "label": "Hybrid-LLM 级联节点", "uuid": null, "legacy_name": null, "amort_usd_per_s": null, "wh_per_s": null},
+    {"device_id": "d9", "label": "Self-REF 本地设备", "uuid": null, "legacy_name": null, "amort_usd_per_s": null, "wh_per_s": null},
+    {"device_id": "d10", "label": "ConsRoute 端侧节点", "uuid": null, "legacy_name": null, "amort_usd_per_s": null, "wh_per_s": null},
+    {"device_id": "d11", "label": "HybridInfer 端侧节点", "uuid": null, "legacy_name": null, "amort_usd_per_s": null, "wh_per_s": null},
+    {"device_id": "d12", "label": "RSI-Router 子任务节点", "uuid": null, "legacy_name": null, "amort_usd_per_s": null, "wh_per_s": null},
+    {"device_id": "d13", "label": "Delegent 端侧 SLM 节点", "uuid": null, "legacy_name": null, "amort_usd_per_s": null, "wh_per_s": null}
   ]
 }

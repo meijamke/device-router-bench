@@ -1,0 +1,10 @@
+{
+  "_comment": "Self-REF 观测 id → DeviceRouterBench 抽象 id 的映射（配置层：允许「观测名」）。Self-REF 决策 = 每 query 三态 action ∈ {local, cloud, abstain}（docs/评估12算法-缺口审视.md §2.1 ②）：local = 信任本地弱模型答案（端点 e12 ⇒ d9×m1）；cloud = 上云强模型（无 (device, model) 端点 → is_cloud=true，折算由 perquery_align.selected_model_of 映射到 m0）；abstain = 拒答（本地模型已生成 ŷ 但最终拒答 → 仍带本地端点 (d9, m1)、decision=\"abstain\" + abstained=true，质量轴无判定 → correct 恒 null，refusal 率作诊断轴）。scenario_id 取 scenarios.json：local 侧唯一边缘端点 e12 ⇒ s8。",
+  "scenario_id": "s8",
+  "devices": {
+    "local-node": "d9"
+  },
+  "models": {
+    "model:local": "m1"
+  }
+}

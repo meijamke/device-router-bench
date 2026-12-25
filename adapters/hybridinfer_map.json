@@ -1,0 +1,11 @@
+{
+  "_comment": "HybridInfer 观测 id → DeviceRouterBench 抽象 id 的映射（配置层：允许「观测名」）。HybridInfer 决策 = 每 query pick-one tier ∈ {on-device, edge, cloud}（docs/评估12算法-缺口审视.md §2.1 ⑪）：热感知三层 RL 在 on-device / edge / cloud 三层间 pick-one——on-device = 端侧弱模型（e15 ⇒ d11×m1）、edge = 边缘中模型（e16 ⇒ d11×m2）、cloud = 上云强模型（无 (device, model) 端点 → is_cloud=true，折算由 perquery_align.selected_model_of 映射到 m0）。成本口径为纯货币 USD/query（可直接进 $ 主轴）。scenario_id 取 scenarios.json：端侧候选 e15+e16 ⇒ s10（cloud tier 无端点）。",
+  "scenario_id": "s10",
+  "devices": {
+    "on-device-node": "d11"
+  },
+  "models": {
+    "model:on-device": "m1",
+    "model:edge": "m2"
+  }
+}

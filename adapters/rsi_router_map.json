@@ -1,0 +1,11 @@
+{
+  "_comment": "RSI-Router 观测 id → DeviceRouterBench 抽象 id 的映射（配置层：允许「观测名」）。RSI-Router 决策 = 每子任务 subtask → large/small + skill（docs/评估12算法-缺口审视.md §2.1 ⑧）：large = 强模型（e17 ⇒ d12×m0）、small = 弱模型（e18 ⇒ d12×m1），都挂在同一个子任务路由节点 d12 上；skill_text / subtask / confidence 落 signals（skill 是模型专属提示词，作诊断轴，不进质量/成本主轴）。真实 Codex 演化不可得 → 注入规则跑「能力上限」对照（learned 侧上限）。成本口径为 USD 官方价（可直接进 $ 主轴）。scenario_id 取 scenarios.json：子任务候选 e17+e18 ⇒ s11。",
+  "scenario_id": "s11",
+  "devices": {
+    "subtask-node": "d12"
+  },
+  "models": {
+    "model:large": "m0",
+    "model:small": "m1"
+  }
+}

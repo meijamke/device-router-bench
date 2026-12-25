@@ -1,0 +1,2 @@
+{"instance_id": "mtrag_hybrid_llm_small_step_0", "step_index": 0, "total_steps": 1, "benchmark": "mtrag", "context": "简单问题", "decision": "small", "selected_model": "model:small", "selected_device": "cascade-node", "correct": null, "quality_score": 0.9, "threshold": 0.5}
+{"instance_id": "qmsum_hybrid_llm_large_step_0", "step_index": 0, "total_steps": 1, "benchmark": "qmsum", "context": "困难问题", "decision": "large", "selected_model": "model:large", "selected_device": "cascade-node", "correct": null, "quality_score": 0.3, "threshold": 0.5}

@@ -1,0 +1,11 @@
+{
+  "_comment": "ConsRoute 观测 id → DeviceRouterBench 抽象 id 的映射（配置层：允许「观测名」）。ConsRoute 决策 = 每 query pick-one tier + consistency + (τ1, τ2)（docs/评估12算法-缺口审视.md §2.1 ⑥）：三层一致性路由在 on-device / edge / cloud 三层间 pick-one——on-device = 端侧弱模型（e13 ⇒ d10×m1）、edge = 边缘中模型（e14 ⇒ d10×m2）、cloud = 上云强模型（无 (device, model) 端点 → is_cloud=true，折算由 perquery_align.selected_model_of 映射到 m0）。成本口径为「激活参数×token」算力（非 $，不入主前沿，标「相对值」）。scenario_id 取 scenarios.json：端侧候选 e13+e14 ⇒ s9（cloud tier 无端点，与 Hera 一致）。",
+  "scenario_id": "s9",
+  "devices": {
+    "on-device-node": "d10"
+  },
+  "models": {
+    "model:on-device": "m1",
+    "model:edge": "m2"
+  }
+}

@@ -7,6 +7,12 @@
     {"scenario_id": "s3", "eligible_endpoint_ids": ["e0", "e1", "e2"]},
     {"scenario_id": "s4", "eligible_endpoint_ids": ["e3", "e4", "e5"]},
     {"scenario_id": "s5", "eligible_endpoint_ids": ["e6"]},
-    {"scenario_id": "s6", "eligible_endpoint_ids": ["e7", "e8", "e9"]}
+    {"scenario_id": "s6", "eligible_endpoint_ids": ["e7", "e8", "e9"]},
+    {"scenario_id": "s7", "eligible_endpoint_ids": ["e10", "e11"]},
+    {"scenario_id": "s8", "eligible_endpoint_ids": ["e12"]},
+    {"scenario_id": "s9", "eligible_endpoint_ids": ["e13", "e14"]},
+    {"scenario_id": "s10", "eligible_endpoint_ids": ["e15", "e16"]},
+    {"scenario_id": "s11", "eligible_endpoint_ids": ["e17", "e18"]},
+    {"scenario_id": "s12", "eligible_endpoint_ids": ["e19"]}
   ]
 }
