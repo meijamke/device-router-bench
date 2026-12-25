@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""配置加载器：模型/设备/端点/场景/静态谱 + 延迟口径助手。零硬编码（不含具体设备名/型号/组名）。"""
+"""配置加载器：模型/设备/端点/场景/静态谱 + 延迟/能耗口径助手。零硬编码（不含具体设备名/型号/组名）。"""
 from __future__ import annotations
 
 import json
@@ -135,3 +135,30 @@ def nominal_latency_ms(
     if ttft is None or itl is None:
         return None
     return latency_ms(ttft, itl, n_tokens)
+
+
+def energy_j_per_token(energy_j: float, n_tokens: int) -> float:
+    """每 token 能耗（J/tok） = ``energy_j / n_tokens``。
+
+    ``n_tokens`` = 输出 token 数（≥ 1）。纯函数、零硬编码；n_tokens < 1 抛 ``ValueError``。
+    标称口径（离线静态谱回填）：``device_model_table.energy_j_per_tok``。
+    """
+    if n_tokens < 1:
+        raise ValueError(f"n_tokens 必须 ≥ 1，got {n_tokens}")
+    return float(energy_j) / n_tokens
+
+
+def energy_j_from_power_w(power_w: float, seconds: float) -> float:
+    """功率（W）× 时长（s）= 能耗（J）。纯函数（J = W·s），零硬编码。"""
+    return float(power_w) * float(seconds)
+
+
+def nominal_energy_j_per_tok(device_id: str, model_id: str, deployment_id: str) -> float | None:
+    """查静态谱的「标称」每 token 能耗（J/tok）；占位（null）或键不存在时返回 None（不虚构数字）。
+
+    标称 ≠ 实测：实测 energy_j 落在 step 行；本表只承诺标称、不做时变建模（见 T10 口径）。
+    """
+    entry = device_model_entry(device_id, model_id, deployment_id)
+    if entry is None:
+        return None
+    return entry.get("energy_j_per_tok")

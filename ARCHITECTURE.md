@@ -200,3 +200,15 @@ CASES 指向内置 `data/legacy_pair/cases20.txt`（L19），输出到 `runs/abc
 - 占位如实标注：当前质量矩阵 `correct` 全 None、成本价为占位 → harness 输出如实标
   「缺失/相对值」，不假装已定价；真实三轴数字待 T8/T9/T10/T11 采集回填。
 
+## 18. 真机能耗采集 + 状态快照（T10）
+
+- step 行新增可选扩展（不新增 required）：`energy_j`（本步能耗 J，真机不插电实测，与
+  `(device, model, deployment)` 关联）、`deployment_id`（部署配置 id，指向
+  `device_model_table`）、`state_snapshot = { thermal_headroom, battery_pct, load, network_rtt_ms }`
+  （热/电量/负载/网络时变快照）。口径对齐 `EVAL_METHODS` §11 HybridInfer「真机不插电」先例，
+  与 §13「标称 ≠ 实测」同构：`energy_j` 实测落 step 行，`energy_j_per_tok` 标称回填静态谱。
+- 采样预算有上限（`max_steps`/`max_tokens`/`max_wall_s`，防 R1）；多 seed + 状态快照 + CI（防 R2）。
+- 采集脚本 `upstream/energy_capture.py` + 回填 `upstream/energy_backfill.py`；完整口径见
+  `docs/真机能耗采集-口径说明.md`。
+- ⚠️ 无真机环境不产真实数值：`energy_j_per_tok` 保持 null/placeholder，交付脚本 + 口径（不编造）。
+
