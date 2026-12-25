@@ -250,6 +250,18 @@ python -m harness \
   代码见 `harness/`（`units` 单元登记、`metrics` 纯度量、`runner` 统一 runner、
   `table` 表头渲染、`plot` 零依赖 SVG）。
 
+## T11 多模型真机采集 + 旧 7960 行降级
+
+- **旧 `device_bank.jsonl`（7960 行）降级为「设备观测底账」**：逐行实测全同模型 `m0` +
+  `correct` 缺位 + 无 `s4` 异模型 → 只作第 1 层设备观测，不作质量-成本-延迟闭环依据。
+  机器可读登记在 [`data/provenance.json`](data/provenance.json)（`role=ledger`），
+  `score.py` CLI 对 ledger bank 显式拒用于第 2 层；证据见
+  [`data/device_bank.datacard.md`](data/device_bank.datacard.md)。
+- **新采多模型 + correct 非空 + 真实延迟**：`capture/` 采集器（`python -m capture`）在真机
+  后端上产出 `results/new_multimodel_bank.jsonl`（登记 `role=quality_loop`）。采样预算有
+  硬上限（防 R1 失控）。当前无真机条件 → 交付采集脚本 + 设计，真实数值待真机执行回填，
+  不编造数值；见 [`docs/多模型真机采集-设计与预算.md`](docs/多模型真机采集-设计与预算.md)。
+
 ## answer_table 质量矩阵（T1 地基）
 
 per-step 组共同 workload 的统一质量矩阵（LLMRouterBench「outcome 矩阵」经验的端侧移植，

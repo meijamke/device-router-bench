@@ -46,6 +46,43 @@ def load_scenario_map() -> dict:
     return _load("scenario_map.json")
 
 
+@lru_cache(maxsize=1)
+def load_provenance() -> tuple[dict, ...]:
+    """数据溯源登记（T11，data/provenance.json）的 artifacts 列表。"""
+    return tuple(_load("data/provenance.json")["artifacts"])
+
+
+def _normalize_rel_path(p: str) -> str:
+    """把 bank 路径归一成相对仓库根的 posix 路径（供溯源登记匹配）。"""
+    pp = pathlib.Path(p)
+    try:
+        rel = pp.resolve().relative_to(BASE.resolve())
+    except ValueError:
+        rel = pp
+    return rel.as_posix()
+
+
+def artifact_role(bank_path: str) -> str | None:
+    """某 bank 路径在溯源登记里的角色（``ledger``/``quality_loop``）；未登记 → None。"""
+    target = _normalize_rel_path(bank_path)
+    for a in load_provenance():
+        if _normalize_rel_path(str(a.get("path", ""))) == target:
+            return a.get("role")
+    return None
+
+
+def is_quality_loop_eligible(bank_path: str) -> bool:
+    """该 bank 是否可进入质量-成本-延迟闭环（第 2 层）。
+
+    登记为 ``ledger``（设备观测底账）→ False；登记为 ``quality_loop`` → True；
+    未登记 → True（不静默阻断未知数据，只按内容本身决定，如 score 的同模型退化）。
+    """
+    role = artifact_role(bank_path)
+    if role is None:
+        return True
+    return role == "quality_loop"
+
+
 def capability_map() -> dict[str, int]:
     """{model_id: capability}，供 capability 打分用。"""
     return {m["model_id"]: int(m["capability"]) for m in load_models()}

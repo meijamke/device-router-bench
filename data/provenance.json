@@ -1,0 +1,29 @@
+{
+  "_comment": "数据溯源登记（T11，issue #47）。明确每个数据产物在「质量-成本-延迟闭环」中的角色：ledger=设备观测底账（仅第 1 层设备观测，不进入质量-成本-延迟闭环）；quality_loop=质量-成本-延迟闭环依据（第 1+2 层）。quality_loop_eligible=false 的产物被 score.py CLI 显式拒绝用于第 2 层 capability 打分（见 constants.is_quality_loop_eligible）。",
+  "artifacts": [
+    {
+      "path": "device_bank.jsonl",
+      "kind": "step_bank",
+      "role": "ledger",
+      "quality_loop_eligible": false,
+      "n_rows": 7960,
+      "models": ["m0"],
+      "scenarios": ["s0", "s1", "s2", "s3"],
+      "has_correct": false,
+      "has_latency_measured": false,
+      "has_messages": false,
+      "downgrade_reason": "逐行实测：全同模型 m0（7960/7960）、correct 缺位（0/7960）、latency_measured/latency_kind 缺位（0/7960）、messages 空（0/7960）、无 s4 异模型（仅 s0–s3）。只能回答「一步落在哪台设备」，既做不了质量比较（无 correct）也做不了模型比较（全 m0）。降级为设备观测底账，不作质量-成本-延迟闭环依据。",
+      "downgraded_at": "2026-12-25",
+      "downgraded_by": "issue #47 (T11)"
+    },
+    {
+      "path": "results/new_multimodel_bank.jsonl",
+      "kind": "step_bank",
+      "role": "quality_loop",
+      "quality_loop_eligible": true,
+      "status": "pending_capture",
+      "note": "T11 新采多模型 + correct 非空 + 真实延迟（latency_measured=true）。由 python -m capture 在真机后端上执行回填；当前无真机条件，不编造数值，文件待真机采集后生成。",
+      "created_by": "issue #47 (T11)"
+    }
+  ]
+}

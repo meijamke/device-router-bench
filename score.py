@@ -175,6 +175,12 @@ def main():
     args = ap.parse_args()
 
     rows = [json.loads(l) for l in open(args.bank, encoding="utf-8") if l.strip()]
+    if not C.is_quality_loop_eligible(args.bank):
+        print(
+            "⚠️ 该 bank 已在 data/provenance.json 中降级为「设备观测底账」（ledger），"
+            "不作质量-成本-延迟闭环依据；第 2 层 capability 打分不适用。"
+            "质量闭环请用 quality_loop 角色数据（T11 新采多模型 + correct + 真延迟）。"
+        )
     if args.candidates:
         candidates = json.loads(pathlib.Path(args.candidates).read_text(encoding="utf-8"))
         fill_target_model(rows, candidates)
