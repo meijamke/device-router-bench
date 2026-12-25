@@ -194,6 +194,31 @@ python -m adapters.edgerouter_adapter --input edgerouter_steps.jsonl --output de
 3. **写 adapter**：实现 `TrajectoryProducerAdapter` 的 `convert_step`（观测 → device_bank 行，
    过 `device_schema.json`，cloud/composite 如实标 `is_cloud`/`is_composite` + null 设备/模型）。
 4. **验证**：仿照 `tests/test_e2e_smoke.py` 跑通 `adapter → schema → analyze → score`。
+5. **入榜**：把产出的 `device_bank.jsonl` 路径加进 harness 的 `--algorithms` 配置即可入榜
+   （见下节「统一评测 harness」），无需改 runner/表头代码。
+
+## 统一评测 harness（T5）
+
+一键「跑任意算法 → device_bank → 第 1/2 层 → 组内帕累托 + AIQ/hypervolume + L-DCG →
+分单元表头」；新算法只「写 adapter + 产出一份 device_bank 行」即可入榜：
+
+```bash
+python -m harness \
+  --algorithms '{"agentrouter": {"unit": "per-step", "bank": "results/agentrouter_bank.jsonl"},
+                  "edgerouter": {"unit": "per-step", "bank": "results/edgerouter_bank.jsonl"}}' \
+  --answer-table data/answertable/answer_table.json \
+  --out results/harness.json --report results/harness.md --plot-dir results/plots
+```
+
+- **分单元表头（C5）**：per-query / per-step / per-request / per-subtask / per-patch /
+  service / theory 各一张表，缺项如实写「缺失/相对值/N/A」，**不做跨单元总排名**。
+- **组内帕累托**：非支配点集 + 单值度量 **AIQ**（质量-成本前沿下面积）/ **hypervolume**
+  （支配体积）+ 延迟加权 **L-DCG/Acc@1-L**（RouterWorld Eq.3）。
+- **成本两行记账**：CostSave 先扣 `router_overhead`（`cost_model.cost_save_net`）再画前沿；
+  当前占位价 → 端侧成本如实标「相对值/未定价」，不入真实 $ 主前沿。
+- 指标口径 / 数据契约 / 验收对照见 [`docs/harness-统一评测.md`](docs/harness-统一评测.md)；
+  代码见 `harness/`（`units` 单元登记、`metrics` 纯度量、`runner` 统一 runner、
+  `table` 表头渲染、`plot` 零依赖 SVG）。
 
 ## answer_table 质量矩阵（T1 地基）
 
