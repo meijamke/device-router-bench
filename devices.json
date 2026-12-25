@@ -6,6 +6,8 @@
     {"device_id": "d2", "label": "设备C", "uuid": "f9ba94bb-00a7-4c63-a025-4719eb452674", "legacy_name": "admin", "amort_usd_per_s": null, "wh_per_s": null},
     {"device_id": "d3", "label": "AgentRouter 弱档设备", "uuid": null, "legacy_name": null, "amort_usd_per_s": null, "wh_per_s": null},
     {"device_id": "d4", "label": "AgentRouter 中档设备", "uuid": null, "legacy_name": null, "amort_usd_per_s": null, "wh_per_s": null},
-    {"device_id": "d5", "label": "AgentRouter 强档设备", "uuid": null, "legacy_name": null, "amort_usd_per_s": null, "wh_per_s": null}
+    {"device_id": "d5", "label": "AgentRouter 强档设备", "uuid": null, "legacy_name": null, "amort_usd_per_s": null, "wh_per_s": null},
+    {"device_id": "d6", "label": "Hera 边缘设备", "uuid": null, "legacy_name": null, "amort_usd_per_s": null, "wh_per_s": null},
+    {"device_id": "d7", "label": "BABR 计算节点", "uuid": null, "legacy_name": null, "amort_usd_per_s": null, "wh_per_s": null}
   ]
 }

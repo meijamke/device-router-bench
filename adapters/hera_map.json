@@ -1,0 +1,7 @@
+{
+  "_comment": "Hera 观测 id → DeviceRouterBench 抽象 id 的映射（配置层：这里允许出现「观测名」，即 Hera 轨迹里的边缘设备名；代码里不得出现这些字面量）。Hera 决策 = 每步二值 device/cloud（docs/评估12算法-缺口审视.md §2.1 ③）：device = 本地边缘设备（弱模型 m1）、cloud = 上云（强模型 m0，无 (device, model) 端点 → is_cloud=true）。device 观测名 edge-node 映射到独立抽象设备 d6（与 EdgeRouter d0/d1/d2、AgentRouter d3/d4/d5、BABR d7 解耦）；model_id 由 device_id 经 endpoints.json 反查（d6 ⇒ m1）。cloud 侧映射由 perstep_align.binary_selected_model 折算（cloud → m0 强档，device → m1 弱档）。scenario_id 取 scenarios.json：Hera 二值 device/cloud，device 侧唯一边缘端点 e6 ⇒ s5。",
+  "scenario_id": "s5",
+  "devices": {
+    "edge-node": "d6"
+  }
+}

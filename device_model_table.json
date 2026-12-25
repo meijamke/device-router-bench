@@ -84,6 +84,62 @@
       "peak_mem_gb": null,
       "status": "placeholder",
       "note": "AgentRouter 强档 d5 × m0(deepseek-v4.1-flash)；与 d0/d1/d2 的 m0 是不同具体模型，故用不同 deployment_id；量化档/引擎待定，标称值待 T9/T10 回填"
+    },
+    {
+      "device_id": "d6",
+      "model_id": "m1",
+      "deployment_id": "default",
+      "quant_id": null,
+      "engine": null,
+      "ttft_ms": null,
+      "itl_ms_per_tok": null,
+      "tps": null,
+      "energy_j_per_tok": null,
+      "peak_mem_gb": null,
+      "status": "placeholder",
+      "note": "Hera 边缘设备 d6 × m1（二值 device/cloud 的 device 侧：本地弱模型）；量化档/引擎待定，标称值待 T9/T10 回填"
+    },
+    {
+      "device_id": "d7",
+      "model_id": "m1",
+      "deployment_id": "default",
+      "quant_id": null,
+      "engine": null,
+      "ttft_ms": null,
+      "itl_ms_per_tok": null,
+      "tps": null,
+      "energy_j_per_tok": null,
+      "peak_mem_gb": null,
+      "status": "placeholder",
+      "note": "BABR 计算节点 d7 × m1（commit/continue/defer 级联弱档阶段）；A10 等值 GPU-seconds 成本口径待回填，标称值待 T9/T10 回填"
+    },
+    {
+      "device_id": "d7",
+      "model_id": "m2",
+      "deployment_id": "default",
+      "quant_id": null,
+      "engine": null,
+      "ttft_ms": null,
+      "itl_ms_per_tok": null,
+      "tps": null,
+      "energy_j_per_tok": null,
+      "peak_mem_gb": null,
+      "status": "placeholder",
+      "note": "BABR 计算节点 d7 × m2（级联中档阶段）；量化档/引擎待定，标称值待 T9/T10 回填"
+    },
+    {
+      "device_id": "d7",
+      "model_id": "m0",
+      "deployment_id": "default",
+      "quant_id": null,
+      "engine": null,
+      "ttft_ms": null,
+      "itl_ms_per_tok": null,
+      "tps": null,
+      "energy_j_per_tok": null,
+      "peak_mem_gb": null,
+      "status": "placeholder",
+      "note": "BABR 计算节点 d7 × m0（级联强档阶段）；量化档/引擎待定，标称值待 T9/T10 回填"
     }
   ]
 }

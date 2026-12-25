@@ -1,0 +1,2 @@
+{"instance_id": "mtrag_hera_edge_step_0", "step_index": 0, "total_steps": 1, "benchmark": "mtrag", "context": "device 侧问题", "decision": "device", "selected_device": "edge-node", "correct": null, "score": 0.8, "confidence": 0.7, "entropy": 0.3}
+{"instance_id": "mtrag_hera_cloud_step_0", "step_index": 0, "total_steps": 1, "benchmark": "mtrag", "context": "cloud 侧问题", "decision": "cloud", "correct": null, "score": 0.4, "confidence": 0.5}

@@ -18,7 +18,9 @@ sys.path.insert(0, str(ROOT))
 
 import constants as C  # noqa: E402
 from adapters.agentrouter_adapter import AgentRouterAdapter  # noqa: E402
+from adapters.babr_adapter import BabrAdapter  # noqa: E402
 from adapters.edgerouter_adapter import EdgeRouterAdapter  # noqa: E402
+from adapters.hera_adapter import HeraAdapter  # noqa: E402
 
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
 
@@ -62,6 +64,8 @@ def test_adapter_and_bank_rows_respect_contract_membership():
     for filename, adapter in (
         ("agentrouter_steps.jsonl", AgentRouterAdapter()),
         ("edgerouter_steps.jsonl", EdgeRouterAdapter()),
+        ("hera_steps.jsonl", HeraAdapter()),
+        ("babr_steps.jsonl", BabrAdapter()),
     ):
         lines = (FIXTURES / filename).read_text(encoding="utf-8").splitlines()
         steps = [json.loads(line) for line in lines if line.strip()]

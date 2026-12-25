@@ -5,6 +5,8 @@
     {"scenario_id": "s1", "eligible_endpoint_ids": ["e2"]},
     {"scenario_id": "s2", "eligible_endpoint_ids": ["e0", "e1"]},
     {"scenario_id": "s3", "eligible_endpoint_ids": ["e0", "e1", "e2"]},
-    {"scenario_id": "s4", "eligible_endpoint_ids": ["e3", "e4", "e5"]}
+    {"scenario_id": "s4", "eligible_endpoint_ids": ["e3", "e4", "e5"]},
+    {"scenario_id": "s5", "eligible_endpoint_ids": ["e6"]},
+    {"scenario_id": "s6", "eligible_endpoint_ids": ["e7", "e8", "e9"]}
   ]
 }
