@@ -82,9 +82,11 @@ scheduledOn(UUID), seconds, t0
 
 | 字段 | 含义 |
 |---|---|
-| `latency_kind` | 口径枚举：`wall_s`（端到端墙钟，实测）/ `model_ms`（单次模型时延，tokens/tps 估算）/ `ttft_ms`（首 token，当前不可得） |
+| `latency_kind` | 口径枚举：`wall_s`（端到端墙钟，实测）/ `model_ms`（单次模型时延，tokens/tps 估算）/ `ttft_ms`（首 token） |
 | `latency_measured` | `true`=实测；`false`=估算/占位（如 EdgeRouter 的 `seconds` 当前是占位） |
-| `latency_ms` / `ttft_ms` | 并行值（与 `seconds` 并存，供 `model_ms`/`ttft_ms` 口径落点） |
+| `latency_ms` / `ttft_ms` / `itl_ms` | 并行值（与 `seconds` 并存，供 `model_ms`/`ttft_ms` 口径落点；`itl_ms` = token 间时延，T9 采回） |
+| `state_snapshot` | 在线状态快照（热降频余量/电量/负载/网络 RTT，延迟修正项，T9 采回；与同行延迟关联） |
+| `deployment_id` / `quant_id` | 命中的部署配置 id / 量化档（指向 `device_model_table` 三元组，T9 采回） |
 
 `seconds` 永远是裸的端到端墙钟原始记录；口径与实测/估算由 `latency_kind` + `latency_measured` 标注，
 不新增 required、不删改既有字段（旧 `device_bank.jsonl` 仍通过校验）。
@@ -134,6 +136,34 @@ python upstream/energy_backfill.py --records energy_samples.jsonl --apply
 - ⚠️ **无真机环境**：`energy_j_per_tok` 保持 `null`/`placeholder`，本仓只交付采集脚本 + 口径 +
   schema 契约，**不编造数值**；真实能耗待有真机时运行回填。
 - 完整口径见 [`docs/真机能耗采集-口径说明.md`](docs/真机能耗采集-口径说明.md)。
+
+## 真机延迟采集 + state 快照（T9）
+
+T9 落地「真机三轴·延迟轴」：采真实 `ttft_ms`/`itl_ms`/`total` 替换 EdgeRouter `seconds`
+占位，并采 `state_snapshot`（热降频余量/电量/负载/网络 RTT）作延迟修正项。两段式：
+
+```bash
+# 1) 真机采（在目标设备上跑，采样预算有上限，防 R1 失控）
+python upstream/capture_latency.py --config upstream/capture_latency_config.json \
+  --output results/latency_samples.jsonl --max-samples-per-endpoint 20 --max-total-samples 100
+
+# 2) 回填 device_bank 实测行 + device_model_table 标称（--dry-run 先预览）
+python latency_backfill.py --samples results/latency_samples.jsonl \
+  --output-bank results/latency_bank.jsonl --update-table
+```
+
+- **采集脚本** `upstream/capture_latency.py`：流式测 `ttft_ms`/`itl_ms`/`total` + state 快照；
+  预算硬上限 `--max-samples-per-endpoint` / `--max-total-samples`；state 探针未配置/失败 → `null`。
+- **回填脚本** `latency_backfill.py`：采样 → device_bank 行（`latency_measured=true`）+
+  device_model_table 标称（`ttft/itl` 中位数、`tps=1000/itl`，两者齐备才置 `nominal`）；
+  缺失/负值采样直接拒绝，**不编造数值**。
+- `edgerouter_adapter.py` 收到实测 `ttft_ms`/`itl_ms`/`total_ms` 时置 `latency_measured=true`、
+  `seconds=total_ms/1000` 并落位 `state_snapshot`/`deployment_id`/`quant_id`；占位路径保持
+  `latency_measured=false`（不冒充实测）。
+
+⚠️ 本仓当前**没有真机/采集条件**：`device_model_table` 数值仍 `null` 占位、EdgeRouter step 行
+仍 `latency_measured=false`。脚本 + 口径已交付，真实数值待真机运行后回填，不编造。
+完整口径见 [`docs/延迟采集与state快照-口径说明.md`](docs/延迟采集与state快照-口径说明.md)。
 
 ## 与 Async-ABCD 的关系
 

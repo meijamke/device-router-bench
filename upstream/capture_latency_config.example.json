@@ -1,0 +1,20 @@
+{
+  "_comment": "T9 真机延迟采集配置示例（upstream 采集端，允许真实设备名/IP/模型名）。真机运行时复制为 capture_latency_config.json 并按实际端点填写：device_id/model_id/deployment_id 用抽象 id（回填时映射到 device_model_table.json 三元组）；base_url/model 用真实引擎地址与模型名。prompts 给一组固定探针（固定长度有助于 ITL 可比）；state_probes 按设备挂探针命令，未配置/失败 → null（未采集，不编造）。",
+  "prompts": [
+    "请用一句话解释什么是模型路由。",
+    "请用一句话解释什么是量化。"
+  ],
+  "endpoints": [
+    {
+      "device_id": "d0",
+      "model_id": "m0",
+      "deployment_id": "q4km",
+      "quant_id": "q4_K_M",
+      "base_url": "http://127.0.0.1:11434/v1/chat/completions",
+      "model": "qwen3.6:35b-a3b-q4_K_M",
+      "state_probes": {
+        "network_rtt_ms": ["ping", "-n", "1", "127.0.0.1"]
+      }
+    }
+  ]
+}

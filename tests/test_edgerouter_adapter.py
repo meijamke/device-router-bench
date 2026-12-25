@@ -184,6 +184,56 @@ def test_unknown_observable_maps_to_none():
     assert adapter.map_device("unknown-device") is None
 
 
+# ---- T9：真机延迟采集路径（实测 ttft/itl/total + state 快照） -------------------
+
+def test_measured_latency_path_sets_measured_true_and_seconds():
+    step = make_step(
+        ttft_ms=120.0,
+        itl_ms=20.0,
+        total_ms=700.0,
+        state_snapshot={"thermal_headroom": 15.0, "battery_pct": 80, "load": 0.4, "network_rtt_ms": 12.0},
+        deployment_id="q4km",
+        quant_id="q4_K_M",
+    )
+    row = EdgeRouterAdapter().convert_step(step)
+    assert row["latency_measured"] is True
+    assert row["seconds"] == pytest.approx(0.7)  # total_ms / 1000
+    assert row["latency_ms"] == 700.0
+    assert row["ttft_ms"] == 120.0
+    assert row["itl_ms"] == 20.0
+    assert row["state_snapshot"]["thermal_headroom"] == 15.0
+    assert row["deployment_id"] == "q4km"
+    assert row["quant_id"] == "q4_K_M"
+    validator().validate(row)
+
+
+def test_measured_latency_path_accepts_latency_ms_alias():
+    step = make_step(ttft_ms=120.0, itl_ms=20.0, latency_ms=700.0)
+    row = EdgeRouterAdapter().convert_step(step)
+    assert row["latency_measured"] is True
+    assert row["latency_ms"] == 700.0
+    assert row["seconds"] == pytest.approx(0.7)
+
+
+def test_placeholder_path_stays_unmeasured_without_new_fields():
+    row = EdgeRouterAdapter().convert_step(make_step())
+    assert row["latency_measured"] is False
+    # 占位路径不落位实测字段（不冒充实测）。
+    assert "latency_ms" not in row
+    assert "ttft_ms" not in row
+    assert "itl_ms" not in row
+    assert "state_snapshot" not in row
+    assert "deployment_id" not in row
+
+
+def test_explicit_latency_measured_true_without_telemetry():
+    # 采集端可显式声明 measured=true，但无 total → seconds 仍取 DeviceLogRow.seconds。
+    step = make_step(seconds=1.5, latency_measured=True)
+    row = EdgeRouterAdapter().convert_step(step)
+    assert row["latency_measured"] is True
+    assert row["seconds"] == pytest.approx(1.5)
+
+
 # ---- 契约：结构实现 TrajectoryProducerAdapter ---------------------------------
 
 def test_adapter_satisfies_contract_protocol():

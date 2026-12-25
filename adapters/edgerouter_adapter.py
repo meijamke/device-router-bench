@@ -31,11 +31,14 @@ step 行，每行过 ``device_schema.json``。
 | ``model_id``        | 由 ``device_id`` 经 ``endpoints.json`` 反查（同模型 ⇒ 常量 ``m0``）|
 | ``target_model_id`` | 恒 ``null``（EdgeRouter 无模型维度，第 2 层不启用）         |
 | ``scheduledOn``     | ``RoutingDecision.target`` 原始观测名（cloud → 空串）       |
-| ``seconds``         | ``DeviceLogRow.seconds``（占位 → ``latency_measured=false``）|
+| ``seconds``         | 实测：``total_ms/1000``（``total_ms`` 或 ``latency_ms``）；否则 ``DeviceLogRow.seconds``（占位 → ``latency_measured=false``）|
 | ``t0``              | 采集端补（``step.t0``，缺省 ``0.0`` 如实说明）              |
 | ``correct``         | 采集端传入的判分结果（可选）；H 多轮无 oracle → ``null``（不猜）|
 | ``output``          | 采集端传入的模型答案（可选，``None`` 原样保留）              |
-| ``latency_kind``/``latency_measured`` | ``wall_s`` / ``false``（``seconds`` 当前为占位）|
+| ``latency_kind``/``latency_measured`` | ``wall_s``；实测（``ttft_ms``/``itl_ms``/``total_ms`` 任一在）→ ``true``，否则 ``false`` |
+| ``latency_ms``/``ttft_ms``/``itl_ms`` | 实测 ``total_ms``/``ttft_ms``/``itl_ms`` 原样落位（占位路径不落位）|
+| ``state_snapshot``  | 采集端传入的在线状态快照（热降频余量/电量/负载/网络 RTT，可选）|
+| ``deployment_id``/``quant_id`` | 采集端传入的部署配置 id / 量化档（可选，T9 回填）|
 
 三类 ``action`` 的处理（对应 ``orchestrator.py`` 的 ``RoutingDecision.action``）：
 
@@ -99,6 +102,16 @@ def _to_float(value: Any, default: float) -> float:
         return float(value)
     except (TypeError, ValueError):
         return default
+
+
+def _to_float_or_none(value: Any) -> float | None:
+    """非空数值 → float，否则 None（用于可选实测延迟字段，占位时保持不落位）。"""
+    if value is None:
+        return None
+    try:
+        return float(value)
+    except (TypeError, ValueError):
+        return None
 
 
 class EdgeRouterAdapter:
@@ -172,7 +185,29 @@ class EdgeRouterAdapter:
         # output：可选模型答案（step.output 或 step.answer）；缺失 → null。
         output = step["output"] if "output" in step else step.get("answer")
 
-        return {
+        # 真机延迟采集（T9）：实测 ttft/itl/total 任一在 → latency_measured=true，
+        # 用 total 回填 seconds（墙钟）。占位路径（都缺失）→ latency_measured=false（不冒充实测）。
+        ttft_ms = _to_float_or_none(step.get("ttft_ms"))
+        itl_ms = _to_float_or_none(step.get("itl_ms"))
+        total_ms = _to_float_or_none(step.get("total_ms"))
+        if total_ms is None:
+            total_ms = _to_float_or_none(step.get("latency_ms"))
+        state_snapshot = step.get("state_snapshot")
+        deployment_id = step.get("deployment_id")
+        quant_id = step.get("quant_id")
+
+        explicit_measured = step.get("latency_measured")
+        if isinstance(explicit_measured, bool):
+            measured = explicit_measured
+        else:
+            measured = total_ms is not None or ttft_ms is not None or itl_ms is not None
+
+        if measured and total_ms is not None:
+            seconds = total_ms / 1000.0
+        else:
+            seconds = _to_float(step.get("seconds"), 0.0)
+
+        row: dict[str, Any] = {
             "id": f"{instance_id}@{step_index}",
             "benchmark": benchmark,
             "instance_id": instance_id,
@@ -186,15 +221,29 @@ class EdgeRouterAdapter:
             "model_id": model_id,
             "target_model_id": None,
             "scheduledOn": scheduled_on,
-            "seconds": _to_float(step.get("seconds"), 0.0),
+            "seconds": seconds,
             "t0": _to_float(step.get("t0"), 0.0),
             "correct": correct,
             "output": output,
             "latency_kind": "wall_s",
-            "latency_measured": False,
+            "latency_measured": measured,
             "is_cloud": is_cloud,
             "is_composite": False,
         }
+        # 实测时才落位可选延迟/状态/部署字段；占位路径保持不落位（不冒充实测）。
+        if total_ms is not None:
+            row["latency_ms"] = total_ms
+        if ttft_ms is not None:
+            row["ttft_ms"] = ttft_ms
+        if itl_ms is not None:
+            row["itl_ms"] = itl_ms
+        if isinstance(state_snapshot, dict):
+            row["state_snapshot"] = state_snapshot
+        if deployment_id is not None:
+            row["deployment_id"] = str(deployment_id)
+        if quant_id is not None:
+            row["quant_id"] = quant_id
+        return row
 
     def convert(self, steps: Iterable[Mapping[str, Any]]) -> list[dict[str, Any]]:
         """多步 EdgeRouter 记录 → 多条 ``device_bank`` 行。"""

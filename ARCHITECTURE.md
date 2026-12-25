@@ -128,9 +128,12 @@ CASES 指向内置 `data/legacy_pair/cases20.txt`（L19），输出到 `runs/abc
 ## 13. 延迟口径标记（实测 vs 估算）
 
 - `seconds` 永远是裸的端到端墙钟原始记录；口径与实测/估算用可选字段区分，不改既有字段：
-  `latency_kind`（`wall_s`/`model_ms`/`ttft_ms`）+ `latency_measured`（bool）+ 可选 `latency_ms`/`ttft_ms`。
-- `wall_s`=实测；`model_ms`=tokens/tps 估算；`ttft_ms`=当前两边都不可得，需新采集。
+  `latency_kind`（`wall_s`/`model_ms`/`ttft_ms`）+ `latency_measured`（bool）+ 可选 `latency_ms`/`ttft_ms`/`itl_ms`。
+- `wall_s`=实测；`model_ms`=tokens/tps 估算；`ttft_ms`/`itl_ms`=首 token / token 间时延，由 T9 真机延迟采集回填。
 - EdgeRouter 的 step `seconds` 当前是占位 → `latency_measured=false`（如实标注，不冒充实测）。
+- T9 追加 `state_snapshot`（热降频余量/电量/负载/网络 RTT）与 `deployment_id`/`quant_id` 作延迟修正项
+  与部署归属；采集脚本 `upstream/capture_latency.py` + 回填 `latency_backfill.py`（预算有上限、不编造），
+  口径见 `docs/延迟采集与state快照-口径说明.md`。真机未接时数值保持占位。
 
 ## 14. 如何加一个新路由算法
 
