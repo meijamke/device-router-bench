@@ -185,6 +185,16 @@ python -m answertable.build        # 构建离线 data/answertable/answer_table.
 当前离线表的 `correct` 为 `None` 占位（真实正确率需跑分管道采集，见 T8/T11）；结构对齐、
 judge、切分、license 已落地。
 
+## 评测纪律（seed 多跑 / 显著性 / license）
+
+- **可复现性 + 显著性**：结果必须 seed 多跑 + 配对 McNemar + bootstrap 置信区间 + train/test 防泄漏，
+  缺显著性不下结论；报告顺序 = routeability 门禁 → 一张表 → 帕累托（baseline 含 SBS/Random/always-X）。
+  全文见 [`docs/评测纪律-可复现性与显著性.md`](docs/评测纪律-可复现性与显著性.md)。
+- **license 逐个核实**：借用 benchmark 的 license/官方仓库逐条记录结论（可/不可/待核实），借数据前必查。
+  清单见 [`docs/license核实清单.md`](docs/license核实清单.md)。
+- **结果归档 + 依赖冻结**：结果落 `results/<alg>.json`（点估计带 CI + McNemar），归档入库；
+  依赖钉死版本（`requirements.txt`）。归档约定见 [`results/README.md`](results/README.md)。
+
 ## 测试
 
 ```bash
