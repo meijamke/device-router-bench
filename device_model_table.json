@@ -1,0 +1,89 @@
+{
+  "_comment": "延迟/能耗静态谱 device_model_table（Top 建议 1 四表之二）。定位：离线「标称」静态谱——ttft_ms/itl_ms 是离线标称值，真实运行由 state 快照修正（热降频/后台负载 → 延迟上调；电量低 → 切省电档），本表只承诺标称谱、不做时变建模。键 = (device_id, model_id, deployment_id)：deployment_id 在同一 (device, model) 内唯一，同一 quant_id+engine 的部署配置可跨设备复用（如 d0/d1/d2 共用 q4km）。deployment = 量化档(quant_id) + 引擎(engine)。延迟口径统一 RouterWorld Eq.1：latency_ms = TTFT + (N−1)·ITL（N=输出 token 数），与 docs/三轴对比-质量成本延迟.md §3 三分口径（wall_s/model_ms/ttft_ms）对齐：本谱 ttft_ms=ttft_ms 口径标称、itl_ms_per_tok=model_ms 口径标称（单 token 时延），wall_s 实测只在 device_bank step 行。⚠️ 标称 ≠ 实测：实测值（叠加 state 修正后）在 step 行 seconds/latency_ms/ttft_ms，不进本表。字段：ttft_ms(ms)/itl_ms_per_tok(ms/tok)/tps(tok/s)/energy_j_per_tok(J/tok)/peak_mem_gb(GB)/quant_id/engine；数值字段 null=待实测占位，status=placeholder（待 T9 真机延迟采集 + T10 真机能耗采集回填，回填后置 nominal）。tps 与 ITL 关系：纯生成吞吐 tps ≈ 1000/itl_ms_per_tok，但真机 tps 含排队/批处理，故与 ITL 并列存。货币成本（价格/摊销/电费）不在本表，属 T4 cost_model；本表只挂 latency/energy 静态谱。deployment_id='default' = 尚未刻画量化档/引擎的默认单部署，待刻画后可拆成多个 deployment_id（如 int4/fp16）。",
+  "device_model_table": [
+    {
+      "device_id": "d0",
+      "model_id": "m0",
+      "deployment_id": "q4km",
+      "quant_id": "q4_K_M",
+      "engine": null,
+      "ttft_ms": null,
+      "itl_ms_per_tok": null,
+      "tps": null,
+      "energy_j_per_tok": null,
+      "peak_mem_gb": null,
+      "status": "placeholder",
+      "note": "EdgeRouter/PAIR 设备A × m0；quant_id 取自 models.json m0.name(qwen3.6:35b-a3b-q4_K_M)；engine 与标称值待 T9/T10 回填"
+    },
+    {
+      "device_id": "d1",
+      "model_id": "m0",
+      "deployment_id": "q4km",
+      "quant_id": "q4_K_M",
+      "engine": null,
+      "ttft_ms": null,
+      "itl_ms_per_tok": null,
+      "tps": null,
+      "energy_j_per_tok": null,
+      "peak_mem_gb": null,
+      "status": "placeholder",
+      "note": "EdgeRouter/PAIR 设备B × m0；同 q4km 部署配置，标称值因设备硬件不同而异，待 T9/T10 回填"
+    },
+    {
+      "device_id": "d2",
+      "model_id": "m0",
+      "deployment_id": "q4km",
+      "quant_id": "q4_K_M",
+      "engine": null,
+      "ttft_ms": null,
+      "itl_ms_per_tok": null,
+      "tps": null,
+      "energy_j_per_tok": null,
+      "peak_mem_gb": null,
+      "status": "placeholder",
+      "note": "EdgeRouter/PAIR 设备C × m0；同 q4km 部署配置，标称值因设备硬件不同而异，待 T9/T10 回填"
+    },
+    {
+      "device_id": "d3",
+      "model_id": "m1",
+      "deployment_id": "default",
+      "quant_id": null,
+      "engine": null,
+      "ttft_ms": null,
+      "itl_ms_per_tok": null,
+      "tps": null,
+      "energy_j_per_tok": null,
+      "peak_mem_gb": null,
+      "status": "placeholder",
+      "note": "AgentRouter 弱档 d3 × m1(qwen2.5-7b)；量化档/引擎待定，标称值待 T9/T10 回填"
+    },
+    {
+      "device_id": "d4",
+      "model_id": "m2",
+      "deployment_id": "default",
+      "quant_id": null,
+      "engine": null,
+      "ttft_ms": null,
+      "itl_ms_per_tok": null,
+      "tps": null,
+      "energy_j_per_tok": null,
+      "peak_mem_gb": null,
+      "status": "placeholder",
+      "note": "AgentRouter 中档 d4 × m2(qwen2.5-32b)；量化档/引擎待定，标称值待 T9/T10 回填"
+    },
+    {
+      "device_id": "d5",
+      "model_id": "m0",
+      "deployment_id": "default",
+      "quant_id": null,
+      "engine": null,
+      "ttft_ms": null,
+      "itl_ms_per_tok": null,
+      "tps": null,
+      "energy_j_per_tok": null,
+      "peak_mem_gb": null,
+      "status": "placeholder",
+      "note": "AgentRouter 强档 d5 × m0(deepseek-v4.1-flash)；与 d0/d1/d2 的 m0 是不同具体模型，故用不同 deployment_id；量化档/引擎待定，标称值待 T9/T10 回填"
+    }
+  ]
+}

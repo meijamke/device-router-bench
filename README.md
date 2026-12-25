@@ -32,8 +32,9 @@
 ```
 models.json    : [{model_id, capability, price_usd_per_mtok, label?}]   ← 能力/成本
 devices.json   : [{device_id, label?, uuid?, legacy_name?}]             ← 纯位置
-endpoints.json : [{endpoint_id, device_id, model_id}]                    ← 设备挂哪些模型
+endpoints.json : [{endpoint_id, device_id, model_id, deployment_ids?}]  ← 设备挂哪些模型（+可选延迟/能耗谱挂载）
 scenarios.json : [{scenario_id, eligible_endpoint_ids}]                 ← eligible 端点集（N≥1 可变，N=1 是退化基线）
+device_model_table.json : [{device_id, model_id, deployment_id, ...}]   ← 延迟/能耗静态谱（标称，待 T9/T10 回填）
 ```
 
 ### 统一注册（两个算法，配置驱动）
@@ -75,6 +76,22 @@ scheduledOn(UUID), seconds, t0
 
 `seconds` 永远是裸的端到端墙钟原始记录；口径与实测/估算由 `latency_kind` + `latency_measured` 标注，
 不新增 required、不删改既有字段（旧 `device_bank.jsonl` 仍通过校验）。
+
+## 延迟/能耗静态谱（`device_model_table`）
+
+Top 建议 1 四表之二：离线**标称**静态谱，键 = `(device_id, model_id, deployment_id)`，
+`deployment = 量化档(quant_id) + 引擎(engine)`。数值字段（`ttft_ms` / `itl_ms_per_tok` /
+`tps` / `energy_j_per_tok` / `peak_mem_gb`）当前为 `null` 占位（`status=placeholder`，
+待 T9 真机延迟 / T10 真机能耗采集回填后置 `nominal`）。
+
+- 延迟口径统一 RouterWorld Eq.1：`latency = TTFT + (N−1)·ITL`，实现见
+  `constants.latency_ms(ttft_ms, itl_ms_per_tok, n_tokens)`；查表便捷函数
+  `constants.nominal_latency_ms(device_id, model_id, deployment_id, n_tokens)`（占位时返回 `None`）。
+- **标称 ≠ 实测**：真实运行由 `state` 快照修正（热降频/后台负载 → 延迟上调），实测值在
+  step 行；本表只承诺标称、不做时变建模。
+- 挂载点：`endpoints.json` 每端点可选 `deployment_ids` 指向本表。
+
+完整口径见 [`docs/延迟能耗静态谱-口径说明.md`](docs/延迟能耗静态谱-口径说明.md)。
 
 ## 与 Async-ABCD 的关系
 
@@ -153,5 +170,6 @@ pytest tests
 - `test_score.py`：`label_target_model` / RowPass / TrajPass / CostSave / `fill_target_model` + 同模型退化边界。
 - `test_agentrouter_adapter.py` / `test_edgerouter_adapter.py`：三类 Selection / 三 action 映射 + 输出行过 schema。
 - `test_e2e_smoke.py`：两算法小样 fixtures 跑通 `adapter → schema → analyze → score`（W5 端到端）。
+- `test_device_model_table.py`：静态谱覆盖全部端点、`deployment_ids` 挂载一致性、`status` 标记、Eq.1 延迟口径。
 
 三轴对比口径与结果见 [`docs/三轴对比-质量成本延迟.md`](docs/三轴对比-质量成本延迟.md) 与 [`docs/三轴对比结果.json`](docs/三轴对比结果.json)。
