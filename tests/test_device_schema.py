@@ -86,6 +86,77 @@ def test_new_fields_all_set_pass():
     )
 
 
+# ---- 新增可选字段：signals + 输出规范化（T2）----------------------------------
+
+def test_signals_object_all_subfields_pass():
+    load_validator().validate(
+        minimal_row(
+            signals={
+                "logprobs": -2.3,
+                "confidence": 0.87,
+                "entropy": 1.4,
+                "hidden": [0.1, -0.2, 0.3],
+                "embedding": [0.5, 0.6],
+                "quality": 0.92,
+            }
+        )
+    )
+
+
+def test_signals_additional_properties_and_null_pass():
+    # 雏形：额外信号（如热裕量）与 null（未接）都接受，不新增 required。
+    load_validator().validate(
+        minimal_row(
+            signals={
+                "confidence": None,
+                "entropy": None,
+                "thermal_headroom": 5,
+            }
+        )
+    )
+
+
+@pytest.mark.parametrize(
+    "overrides",
+    [
+        # 排序（AgentRouter ranking）：decision + selected_endpoint(device/model) + rank
+        {"decision": "rank", "rank": 1},
+        {"decision": "rank", "rank": ["e5", "e4", "e3"]},
+        # 拒答（Self-REF abstain）：decision + abstained
+        {"decision": "abstain", "abstained": True},
+        # defer（BABR）：decision + defer
+        {"decision": "defer", "defer": True},
+        {"decision": "defer", "defer": "human"},
+        # 三态 / 委派 / commit-continue 等 decision 标签为任意非空字符串
+        {"decision": "local"},
+        {"decision": "delegate"},
+        {"decision": "commit"},
+    ],
+)
+def test_output_normalization_fields_pass(overrides):
+    load_validator().validate(minimal_row(**overrides))
+
+
+@pytest.mark.parametrize(
+    "bad",
+    [
+        {"signals": "high"},                    # signals 必须是对象
+        {"signals": {"confidence": "high"}},    # 置信度只接受 number/null
+        {"signals": {"entropy": "high"}},       # 熵只接受 number/null
+        {"signals": {"embedding": 42}},         # embedding 只接受 array/string/null
+        {"decision": ""},                       # decision 非空字符串或 null
+        {"decision": 5},                        # decision 类型错误
+        {"rank": 0},                            # rank 位次 1-based，0 非法
+        {"rank": "top"},                        # rank 类型错误
+        {"abstained": "yes"},                   # abstained 只接受 boolean
+        {"defer": 5},                           # defer 只接受 boolean/string/null
+    ],
+)
+def test_signals_and_normalization_negative_cases_rejected(bad):
+    with pytest.raises(jsonschema.ValidationError):
+        load_validator().validate(minimal_row(**bad))
+
+
 @pytest.mark.parametrize(
     "bad",
     [
