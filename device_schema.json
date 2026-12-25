@@ -1,7 +1,7 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
   "title": "DeviceRouterBench step-level 行",
-  "description": "每行 = 一次 agent LLM 调用的题面(messages) + 观测(device/model/scheduledOn/seconds/t0)。seconds = 单次调用端到端延迟（原始记录，时间轴与聚合都从它派生）。target_model_id 仅 capability 打分时填，否则 null。可选扩展字段：correct/output（判题结果/输出，null=未判定）、latency_kind/latency_measured/latency_ms/ttft_ms（延迟口径标记）、is_cloud（路由到云）、is_composite（MoA 复合等无单一设备的步）。device_id/model_id 默认必须是 ^d[0-9]+$/^m[0-9]+$；仅当 is_cloud=true 时两者可为 null，仅当 is_composite=true 时 device_id 可为 null（model_id 仍须 ^m[0-9]+$），见 allOf 约束。新增可选扩展（T2，均不新增 required）：signals 对象（路由信号中间量 logprobs/confidence/entropy/hidden/embedding/quality）与 decision/rank/abstained/defer（非 pick-one 输出规范化，语义见 adapters/contract.py 硬约束 6）。",
+  "description": "每行 = 一次 agent LLM 调用的题面(messages) + 观测(device/model/scheduledOn/seconds/t0)。seconds = 单次调用端到端延迟（原始记录，时间轴与聚合都从它派生）。target_model_id 仅 capability 打分时填，否则 null。可选扩展字段：correct/output（判题结果/输出，null=未判定）、latency_kind/latency_measured/latency_ms/ttft_ms（延迟口径标记）、is_cloud（路由到云）、is_composite（MoA 复合等无单一设备的步）。device_id/model_id 默认必须是 ^d[0-9]+$/^m[0-9]+$；仅当 is_cloud=true 时两者可为 null，仅当 is_composite=true 时 device_id 可为 null（model_id 仍须 ^m[0-9]+$），见 allOf 约束。新增可选扩展（均不新增 required）：signals 对象（路由信号中间量 logprobs/confidence/entropy/hidden/embedding/quality）与 decision/rank/abstained/defer（非 pick-one 输出规范化，语义见 adapters/contract.py 硬约束 6，T2）；energy_j/deployment_id/state_snapshot（真机能耗 + 部署 + 热/电量/负载/网络快照，T10）。",
   "type": "object",
   "required": [
     "id", "benchmark", "instance_id", "scenario_id",
@@ -98,6 +98,38 @@
     "defer": {
       "description": "commit-continue-defer 的 defer 结果：true / 目标名 = 委派给人（defer-human），null = 不适用。",
       "anyOf": [{"type": "boolean"}, {"type": "string"}, {"type": "null"}]
+    },
+    "energy_j": {
+      "type": "number",
+      "minimum": 0,
+      "description": "本步真实能耗（J），真机不插电实测（T10）。缺省 = 未采集；实测值只落在 step 行，标称每 token 能耗在 device_model_table.json 的 energy_j_per_tok。"
+    },
+    "deployment_id": {
+      "description": "本步命中的部署配置 id（量化档 quant_id + 引擎 engine，键指向 device_model_table.json）；T10 能耗采集与 (device, model, deployment) 关联时填，null = 不适用（如上云步）。",
+      "anyOf": [{"type": "string", "minLength": 1}, {"type": "null"}]
+    },
+    "state_snapshot": {
+      "type": "object",
+      "description": "本步决策/采样时的硬件状态快照（热/电量/负载/网络，时变修正项，T9/T10 采集）。只落位、不承诺统一数值口径；子字段 null = 未采。",
+      "additionalProperties": true,
+      "properties": {
+        "thermal_headroom": {
+          "description": "热裕量（℃）：当前温度距降频/关机阈值的余量；null = 未采。",
+          "anyOf": [{"type": "number"}, {"type": "null"}]
+        },
+        "battery_pct": {
+          "description": "电量百分比（0-100）；null = 未采/无电池。",
+          "anyOf": [{"type": "number", "minimum": 0, "maximum": 100}, {"type": "null"}]
+        },
+        "load": {
+          "description": "负载（0-1 或 0-100，口径按平台/算法；不承诺统一单位）。null = 未采。",
+          "anyOf": [{"type": "number"}, {"type": "null"}]
+        },
+        "network_rtt_ms": {
+          "description": "网络往返时延（ms）；null = 未采。",
+          "anyOf": [{"type": "number", "minimum": 0}, {"type": "null"}]
+        }
+      }
     }
   },
   "allOf": [

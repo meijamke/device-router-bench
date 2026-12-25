@@ -17,7 +17,9 @@ step-level 行即可**，不要求两个算法共用一个类继承体系、不�
   - ``device_bank.jsonl`` 的 step 行，每行必须过 ``device_schema.json``
     （14 个 required 字段；抽象 id ``d?``/``m?``/``s?``；``target_model_id`` 可选、可为 null）。
   - 可选扩展字段（不新增 required）：``signals``（路由信号中间量）与
-    ``decision``/``rank``/``abstained``/``defer``（非 pick-one 输出规范化，见硬约束 6）。
+    ``decision``/``rank``/``abstained``/``defer``（非 pick-one 输出规范化，见硬约束 6）；
+    ``energy_j``/``deployment_id``/``state_snapshot``（真机能耗 + 部署 + 热/电量/负载/网络
+    快照，T10 采集，adapter 一般不含这些观测、如实留空即可）。
 
 硬约束（一票否决）
   1. ``device_id`` 必须是 ``devices.json`` 里登记的抽象 id；

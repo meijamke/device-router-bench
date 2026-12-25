@@ -89,6 +89,17 @@ scheduledOn(UUID), seconds, t0
 `seconds` 永远是裸的端到端墙钟原始记录；口径与实测/估算由 `latency_kind` + `latency_measured` 标注，
 不新增 required、不删改既有字段（旧 `device_bank.jsonl` 仍通过校验）。
 
+**能耗 + 状态快照标记**（可选字段，T10，不新增 required）：
+
+| 字段 | 含义 |
+|---|---|
+| `energy_j` | 本步真实能耗（J，真机**不插电**实测）；缺省 = 未采集 |
+| `deployment_id` | 本步命中的部署配置 id（指向 `device_model_table.json`），把 `energy_j` 关联到 `(device, model, deployment)` |
+| `state_snapshot` | `{ thermal_headroom, battery_pct, load, network_rtt_ms }` 热/电量/负载/网络时变快照；子字段 null = 未采 |
+
+标称 ≠ 实测：`energy_j` 实测只落 step 行；`energy_j_per_tok`（每 token 能耗均值）回填
+`device_model_table` 作离线标称。口径见 [`docs/真机能耗采集-口径说明.md`](docs/真机能耗采集-口径说明.md)。
+
 ## 延迟/能耗静态谱（`device_model_table`）
 
 Top 建议 1 四表之二：离线**标称**静态谱，键 = `(device_id, model_id, deployment_id)`，
@@ -104,6 +115,25 @@ Top 建议 1 四表之二：离线**标称**静态谱，键 = `(device_id, model
 - 挂载点：`endpoints.json` 每端点可选 `deployment_ids` 指向本表。
 
 完整口径见 [`docs/延迟能耗静态谱-口径说明.md`](docs/延迟能耗静态谱-口径说明.md)。
+
+## 真机能耗采集（T10，不插电）+ 热/电量/负载快照
+
+真机不插电采 `energy_j`（每步/每 token），随采样一并记录热裕量/电量/负载快照，按
+`(device, model, deployment)` 关联并回填 `device_model_table.energy_j_per_tok`。口径对齐
+`EVAL_METHODS` §11 HybridInfer「真机不插电」先例：
+
+```bash
+# 1) 真机采能耗 + 状态快照（--backend 按平台：power_supply/rapl/nvidia_smi/null）
+python upstream/energy_capture.py --backend power_supply --steps steps.jsonl --out energy_samples.jsonl
+
+# 2) 聚合回填 device_model_table.energy_j_per_tok（先 dry-run 预览，确认后 --apply）
+python upstream/energy_backfill.py --records energy_samples.jsonl --apply
+```
+
+- 采样预算有上限（`max_steps`/`max_tokens`/`max_wall_s`，防 R1）；多 seed + 状态快照 + CI（防 R2）。
+- ⚠️ **无真机环境**：`energy_j_per_tok` 保持 `null`/`placeholder`，本仓只交付采集脚本 + 口径 +
+  schema 契约，**不编造数值**；真实能耗待有真机时运行回填。
+- 完整口径见 [`docs/真机能耗采集-口径说明.md`](docs/真机能耗采集-口径说明.md)。
 
 ## 与 Async-ABCD 的关系
 
@@ -270,6 +300,7 @@ pytest tests
 - `test_agentrouter_adapter.py` / `test_edgerouter_adapter.py`：三类 Selection / 三 action 映射 + 输出行过 schema。
 - `test_e2e_smoke.py`：两算法小样 fixtures 跑通 `adapter → schema → analyze → score`（W5 端到端）。
 - `test_device_model_table.py`：静态谱覆盖全部端点、`deployment_ids` 挂载一致性、`status` 标记、Eq.1 延迟口径。
+- `test_energy_capture.py`：能耗口径（`energy_j_per_token` / `energy_j_from_power_w`）、采样预算上限、功率积分、能耗回填聚合、schema 新增 `energy_j`/`deployment_id`/`state_snapshot`。
 - `test_routeability.py`：`to_evals` 归一（裸/cell/quant 三形态）+ `audit`（headroom/判决）+ `should_deploy`（MARC）。
 - `test_baselines.py`：SBS/Random/always-cloud/always-edge/Oracle 五 baseline + 报告顺序（先门禁、后增益）。
 
