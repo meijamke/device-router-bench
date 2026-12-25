@@ -1,0 +1,15 @@
+{
+  "_comment": "BABR 观测 id → DeviceRouterBench 抽象 id 的映射（配置层：这里允许出现「观测名」，即 BABR 轨迹里的计算节点/画像名；代码里不得出现这些字面量）。BABR 决策 = 每步 commit/continue/defer 链式阶段路由 + 最终端点（或 defer-human）（docs/评估12算法-缺口审视.md §2.1 ④）：commit/continue 选中级联某档模型（弱 m1 / 中 m2 / 强 m0，均挂在同一个 A10 等值计算节点 d7 上）；defer 委派给人（defer-human）——defer 步仍带该级联阶段的 (device, model) 端点（该阶段模型已运行、只是最终委派给人），defer 标记最终委派结果（defer=true 或 \"human\"），质量轴 defer-human 无矩阵判定 → correct 恒 null，defer 成本 h 由 perstep_align.defer_cost_h 折算进成本轴。d7 是独立抽象设备（与 EdgeRouter/AgentRouter/Hera 解耦）；一设备多模型（d7 挂 m1/m2/m0 三档，e7/e8/e9）。defer_cost_usd = 人工 deferral 成本 h 的占位默认值（0.0 = 未定价占位，待真实 h 回填）。scenario_id 取 scenarios.json：级联候选 e7+e8+e9 ⇒ s6。",
+  "scenario_id": "s6",
+  "devices": {
+    "a10-node": "d7"
+  },
+  "models": {
+    "model:weak": "m1",
+    "model:medium": "m2",
+    "model:strong": "m0"
+  },
+  "defer": {
+    "defer_cost_usd": 0.0
+  }
+}

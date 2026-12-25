@@ -1,0 +1,427 @@
+{
+  "routeability": {
+    "routeability": {
+      "n_prefixes": 71,
+      "columns": [
+        "m0@fp16",
+        "m1@fp16",
+        "m2@fp16"
+      ],
+      "single_best_column": "m0@fp16",
+      "single_best_acc": 0.0,
+      "oracle_acc": 0.0,
+      "beta": 1.0,
+      "headroom": 0.0,
+      "verdict": "not-routeable",
+      "deploy": false
+    },
+    "baselines": {
+      "SBS": {
+        "acc": 0.0,
+        "gain_vs_sbs": 0.0
+      },
+      "Random": {
+        "acc": 0.0,
+        "gain_vs_sbs": 0.0
+      },
+      "always-cloud": {
+        "acc": 0.0,
+        "gain_vs_sbs": 0.0
+      },
+      "always-edge": {
+        "acc": 0.0,
+        "gain_vs_sbs": 0.0
+      },
+      "Oracle": {
+        "acc": 0.0,
+        "gain_vs_sbs": 0.0
+      }
+    }
+  },
+  "perstep": {
+    "members": [
+      "Hera",
+      "AgentRouter",
+      "EdgeRouter",
+      "BABR"
+    ],
+    "algorithms": [
+      {
+        "key": "hera",
+        "name": "Hera",
+        "unit": "per-step",
+        "paradigm": "pick-one",
+        "decision_semantics": "pick-one（二值 device/cloud）",
+        "verdict": "参考（结构级：correct 未判定，无质量结论）",
+        "note": "二值是「多设备多模型矩阵」的退化，需扩展为多端点输出",
+        "n_steps": 71,
+        "n_instances": 71,
+        "layer1": {
+          "device_ratio": {
+            "s5": {
+              "d6": 40,
+              "null": 31
+            }
+          },
+          "model_ratio": {
+            "s5": {
+              "m1": 40,
+              "null": 31
+            }
+          },
+          "agent_device_model_time": {
+            "user": {
+              "null": {
+                "null": 0.0
+              },
+              "d6": {
+                "m1": 0.0
+              }
+            }
+          },
+          "avg_wall_by_scenario": {
+            "s5": 0.0
+          }
+        },
+        "layer2": null,
+        "quality": {
+          "rowpass_rate": null,
+          "rowpass_pass": 0,
+          "rowpass_total": 0,
+          "trajpass_rate": null,
+          "trajpass_pass": 0,
+          "trajpass_total": 0,
+          "n_judged": 0,
+          "n_total": 71,
+          "ci95": null,
+          "routing_accuracy": null
+        },
+        "cost": {
+          "model_cost_mean": null,
+          "net_cost_mean": null,
+          "net_cost_strict_mean": null,
+          "cost_save_net_mean": null,
+          "router_overhead_mean": null,
+          "router_overhead_recorded": 0,
+          "n_model_cost": 0,
+          "n_net_cost": 0,
+          "n_cost_save_net": 0,
+          "defer": {
+            "n_defer": 0,
+            "defer_cost_total": 0.0
+          }
+        },
+        "latency": {
+          "mean_seconds": 0.0,
+          "mean_measured_seconds": null,
+          "n_latency": 71,
+          "n_measured": 0,
+          "latency_measured_any": false
+        },
+        "l_dcg": {
+          "score": null,
+          "n": 0
+        },
+        "acc_at_1_l": {
+          "score": null,
+          "n": 0
+        }
+      },
+      {
+        "key": "agentrouter",
+        "name": "AgentRouter",
+        "unit": "per-step",
+        "paradigm": "ranking",
+        "decision_semantics": "ranking（两层排序）",
+        "verdict": "参考（结构级：correct 未判定，无质量结论）",
+        "note": "ranking 需折算成「选中模型正确率」后同轴比",
+        "n_steps": 71,
+        "n_instances": 71,
+        "layer1": {
+          "device_ratio": {
+            "s4": {
+              "d3": 22,
+              "d5": 25,
+              "d4": 24
+            }
+          },
+          "model_ratio": {
+            "s4": {
+              "m1": 22,
+              "m0": 25,
+              "m2": 24
+            }
+          },
+          "agent_device_model_time": {
+            "user": {
+              "d3": {
+                "m1": 0.0
+              },
+              "d4": {
+                "m2": 0.0
+              },
+              "d5": {
+                "m0": 0.0
+              }
+            }
+          },
+          "avg_wall_by_scenario": {
+            "s4": 0.0
+          }
+        },
+        "layer2": {
+          "RowPass": {
+            "pass": 0,
+            "total": 71,
+            "rate": 0.0
+          },
+          "TrajPass": {
+            "pass": 0,
+            "total": 71,
+            "rate": 0.0
+          },
+          "CostSave": {
+            "total": null,
+            "n": 0,
+            "mean": null
+          }
+        },
+        "quality": {
+          "rowpass_rate": null,
+          "rowpass_pass": 0,
+          "rowpass_total": 0,
+          "trajpass_rate": null,
+          "trajpass_pass": 0,
+          "trajpass_total": 0,
+          "n_judged": 0,
+          "n_total": 71,
+          "ci95": null,
+          "routing_accuracy": null
+        },
+        "cost": {
+          "model_cost_mean": null,
+          "net_cost_mean": null,
+          "net_cost_strict_mean": null,
+          "cost_save_net_mean": null,
+          "router_overhead_mean": null,
+          "router_overhead_recorded": 0,
+          "n_model_cost": 0,
+          "n_net_cost": 0,
+          "n_cost_save_net": 0,
+          "defer": {
+            "n_defer": 0,
+            "defer_cost_total": 0.0
+          }
+        },
+        "latency": {
+          "mean_seconds": 0.0,
+          "mean_measured_seconds": null,
+          "n_latency": 71,
+          "n_measured": 0,
+          "latency_measured_any": false
+        },
+        "l_dcg": {
+          "score": null,
+          "n": 0
+        },
+        "acc_at_1_l": {
+          "score": null,
+          "n": 0
+        }
+      },
+      {
+        "key": "edgerouter",
+        "name": "EdgeRouter",
+        "unit": "per-step",
+        "paradigm": "pick-one",
+        "decision_semantics": "pick-one（+fallback）",
+        "verdict": "参考（结构级：correct 未判定，无质量结论）",
+        "note": "同模型 ⇒ 第 2 层退化；上云率是唯一落地成本语义",
+        "n_steps": 71,
+        "n_instances": 71,
+        "layer1": {
+          "device_ratio": {
+            "s3": {
+              "d0": 22,
+              "d2": 25,
+              "d1": 24
+            }
+          },
+          "model_ratio": {
+            "s3": {
+              "m0": 71
+            }
+          },
+          "agent_device_model_time": {
+            "user": {
+              "d0": {
+                "m0": 0.0
+              },
+              "d1": {
+                "m0": 0.0
+              },
+              "d2": {
+                "m0": 0.0
+              }
+            }
+          },
+          "avg_wall_by_scenario": {
+            "s3": 0.0
+          }
+        },
+        "layer2": null,
+        "quality": {
+          "rowpass_rate": null,
+          "rowpass_pass": 0,
+          "rowpass_total": 0,
+          "trajpass_rate": null,
+          "trajpass_pass": 0,
+          "trajpass_total": 0,
+          "n_judged": 0,
+          "n_total": 71,
+          "ci95": null,
+          "routing_accuracy": null
+        },
+        "cost": {
+          "model_cost_mean": null,
+          "net_cost_mean": null,
+          "net_cost_strict_mean": null,
+          "cost_save_net_mean": null,
+          "router_overhead_mean": null,
+          "router_overhead_recorded": 0,
+          "n_model_cost": 0,
+          "n_net_cost": 0,
+          "n_cost_save_net": 0,
+          "defer": {
+            "n_defer": 0,
+            "defer_cost_total": 0.0
+          }
+        },
+        "latency": {
+          "mean_seconds": 0.0,
+          "mean_measured_seconds": null,
+          "n_latency": 71,
+          "n_measured": 0,
+          "latency_measured_any": false
+        },
+        "l_dcg": {
+          "score": null,
+          "n": 0
+        },
+        "acc_at_1_l": {
+          "score": null,
+          "n": 0
+        }
+      },
+      {
+        "key": "babr",
+        "name": "BABR",
+        "unit": "per-step",
+        "paradigm": "cascade + defer-human",
+        "decision_semantics": "cascade + defer-human",
+        "verdict": "参考（结构级：correct 未判定，无质量结论）",
+        "note": "defer-human 需定 defer 成本 h 后同轴比",
+        "n_steps": 71,
+        "n_instances": 71,
+        "layer1": {
+          "device_ratio": {
+            "s6": {
+              "d7": 71
+            }
+          },
+          "model_ratio": {
+            "s6": {
+              "m0": 42,
+              "m2": 17,
+              "m1": 12
+            }
+          },
+          "agent_device_model_time": {
+            "user": {
+              "d7": {
+                "m0": 0.0,
+                "m2": 0.0,
+                "m1": 0.0
+              }
+            }
+          },
+          "avg_wall_by_scenario": {
+            "s6": 0.0
+          }
+        },
+        "layer2": {
+          "RowPass": {
+            "pass": 0,
+            "total": 71,
+            "rate": 0.0
+          },
+          "TrajPass": {
+            "pass": 0,
+            "total": 71,
+            "rate": 0.0
+          },
+          "CostSave": {
+            "total": null,
+            "n": 0,
+            "mean": null
+          }
+        },
+        "quality": {
+          "rowpass_rate": null,
+          "rowpass_pass": 0,
+          "rowpass_total": 0,
+          "trajpass_rate": null,
+          "trajpass_pass": 0,
+          "trajpass_total": 0,
+          "n_judged": 0,
+          "n_total": 71,
+          "ci95": null,
+          "routing_accuracy": null
+        },
+        "cost": {
+          "model_cost_mean": null,
+          "net_cost_mean": null,
+          "net_cost_strict_mean": null,
+          "cost_save_net_mean": null,
+          "router_overhead_mean": null,
+          "router_overhead_recorded": 0,
+          "n_model_cost": 0,
+          "n_net_cost": 0,
+          "n_cost_save_net": 0,
+          "defer": {
+            "n_defer": 23,
+            "defer_cost_total": 0.0
+          }
+        },
+        "latency": {
+          "mean_seconds": 0.0,
+          "mean_measured_seconds": null,
+          "n_latency": 71,
+          "n_measured": 0,
+          "latency_measured_any": false
+        },
+        "l_dcg": {
+          "score": null,
+          "n": 0
+        },
+        "acc_at_1_l": {
+          "score": null,
+          "n": 0
+        }
+      }
+    ],
+    "pareto": {
+      "points": [],
+      "frontier": [],
+      "aiq": null,
+      "hypervolume": null,
+      "hypervolume_reference": null
+    }
+  },
+  "notes": [
+    "结构级先行：T1 answer_table 的 correct 全 None、tokens 0（占位）",
+    "RowPass/TrajPass/路由正确率 = 缺失（未判定），门禁 headroom=0 → not-routeable，不声称质量结论",
+    "ranking/defer 折算已落地：AgentRouter→选中模型正确率、BABR defer→defer 成本 h（占位 0.0）",
+    "真实 correct/tokens 待采集管道回填后重跑，结构不变"
+  ]
+}

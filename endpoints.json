@@ -6,6 +6,10 @@
     {"endpoint_id": "e2", "device_id": "d2", "model_id": "m0", "deployment_ids": ["q4km"]},
     {"endpoint_id": "e3", "device_id": "d3", "model_id": "m1", "deployment_ids": ["default"]},
     {"endpoint_id": "e4", "device_id": "d4", "model_id": "m2", "deployment_ids": ["default"]},
-    {"endpoint_id": "e5", "device_id": "d5", "model_id": "m0", "deployment_ids": ["default"]}
+    {"endpoint_id": "e5", "device_id": "d5", "model_id": "m0", "deployment_ids": ["default"]},
+    {"endpoint_id": "e6", "device_id": "d6", "model_id": "m1", "deployment_ids": ["default"]},
+    {"endpoint_id": "e7", "device_id": "d7", "model_id": "m1", "deployment_ids": ["default"]},
+    {"endpoint_id": "e8", "device_id": "d7", "model_id": "m2", "deployment_ids": ["default"]},
+    {"endpoint_id": "e9", "device_id": "d7", "model_id": "m0", "deployment_ids": ["default"]}
   ]
 }
