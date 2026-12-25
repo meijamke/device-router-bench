@@ -158,6 +158,33 @@ python -m adapters.edgerouter_adapter --input edgerouter_steps.jsonl --output de
    过 `device_schema.json`，cloud/composite 如实标 `is_cloud`/`is_composite` + null 设备/模型）。
 4. **验证**：仿照 `tests/test_e2e_smoke.py` 跑通 `adapter → schema → analyze → score`。
 
+## answer_table 质量矩阵（T1 地基）
+
+per-step 组共同 workload 的统一质量矩阵（LLMRouterBench「outcome 矩阵」经验的端侧移植，
+issue #37）：
+
+```
+answer_table[prefix_id][model_id][quant_id] = { correct, tokens_in, tokens_out }
+```
+
+- **workload**：TwinRouterBench 静态 track 的 mtRAG(193) + QMSum(145) = **338 prefix**
+  （`answertable/workload.py`，下载 + SHA-256 校验、幂等）。
+- **列**：候选 `(model, quant)`（`answertable/candidates.json`；quant 是相对 AgentRouter
+  answer_table 的新增维度——量化会改变正确率）。
+- **`correct` 统一 judge**（`answertable/judge.py`）：有标准答案用 exact-match，算术子集用
+  确定性算术打分，开放域（mtRAG/QMSum）用同一个 LLM-judge（固定模型 + 固定 prompt rubric）。
+- **防泄漏切分**（`answertable/split.py`）：`split_by_dataset_then_prompt`，同一 conversation
+  （mtrag）/ meeting（qmsum）的多条 prefix 同进 train 或 test。
+
+```bash
+python -m answertable.workload     # 下载并校验 TwinRouterBench 数据（到仓库外缓存）
+python -m answertable.build        # 构建离线 data/answertable/answer_table.json
+```
+
+覆盖范围 / judge / 切分 / license 结论见 [`data/answertable/datacard.md`](data/answertable/datacard.md)。
+当前离线表的 `correct` 为 `None` 占位（真实正确率需跑分管道采集，见 T8/T11）；结构对齐、
+judge、切分、license 已落地。
+
 ## 测试
 
 ```bash
