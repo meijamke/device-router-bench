@@ -8,33 +8,33 @@
         "m2@fp16"
       ],
       "single_best_column": "m0@fp16",
-      "single_best_acc": 0.0,
-      "oracle_acc": 0.0,
-      "beta": 1.0,
-      "headroom": 0.0,
+      "single_best_acc": 0.929577,
+      "oracle_acc": 0.971831,
+      "beta": 0.028169,
+      "headroom": 0.042254,
       "verdict": "not-routeable",
       "deploy": false
     },
     "baselines": {
       "SBS": {
-        "acc": 0.0,
+        "acc": 0.929577,
         "gain_vs_sbs": 0.0
       },
       "Random": {
-        "acc": 0.0,
-        "gain_vs_sbs": 0.0
+        "acc": 0.676056,
+        "gain_vs_sbs": -0.253521
       },
       "always-cloud": {
-        "acc": 0.0,
+        "acc": 0.929577,
         "gain_vs_sbs": 0.0
       },
       "always-edge": {
-        "acc": 0.0,
-        "gain_vs_sbs": 0.0
+        "acc": 0.478873,
+        "gain_vs_sbs": -0.450704
       },
       "Oracle": {
-        "acc": 0.0,
-        "gain_vs_sbs": 0.0
+        "acc": 0.971831,
+        "gain_vs_sbs": 0.042254
       }
     }
   },
@@ -52,7 +52,7 @@
         "unit": "per-step",
         "paradigm": "pick-one",
         "decision_semantics": "pick-one（二值 device/cloud）",
-        "verdict": "参考（结构级：correct 未判定，无质量结论）",
+        "verdict": "真比",
         "note": "二值是「多设备多模型矩阵」的退化，需扩展为多端点输出",
         "n_steps": 71,
         "n_instances": 71,
@@ -85,16 +85,19 @@
         },
         "layer2": null,
         "quality": {
-          "rowpass_rate": null,
-          "rowpass_pass": 0,
-          "rowpass_total": 0,
-          "trajpass_rate": null,
-          "trajpass_pass": 0,
-          "trajpass_total": 0,
-          "n_judged": 0,
+          "rowpass_rate": 0.7323943661971831,
+          "rowpass_pass": 52,
+          "rowpass_total": 71,
+          "trajpass_rate": 0.7323943661971831,
+          "trajpass_pass": 52,
+          "trajpass_total": 71,
+          "n_judged": 71,
           "n_total": 71,
-          "ci95": null,
-          "routing_accuracy": null
+          "ci95": [
+            0.6338028169014085,
+            0.8309859154929577
+          ],
+          "routing_accuracy": 0.7323943661971831
         },
         "cost": {
           "model_cost_mean": null,
@@ -133,7 +136,7 @@
         "unit": "per-step",
         "paradigm": "ranking",
         "decision_semantics": "ranking（两层排序）",
-        "verdict": "参考（结构级：correct 未判定，无质量结论）",
+        "verdict": "参考",
         "note": "ranking 需折算成「选中模型正确率」后同轴比",
         "n_steps": 71,
         "n_instances": 71,
@@ -171,14 +174,14 @@
         },
         "layer2": {
           "RowPass": {
-            "pass": 0,
+            "pass": 52,
             "total": 71,
-            "rate": 0.0
+            "rate": 0.7324
           },
           "TrajPass": {
-            "pass": 0,
+            "pass": 52,
             "total": 71,
-            "rate": 0.0
+            "rate": 0.7324
           },
           "CostSave": {
             "total": null,
@@ -187,16 +190,19 @@
           }
         },
         "quality": {
-          "rowpass_rate": null,
-          "rowpass_pass": 0,
-          "rowpass_total": 0,
-          "trajpass_rate": null,
-          "trajpass_pass": 0,
-          "trajpass_total": 0,
-          "n_judged": 0,
+          "rowpass_rate": 0.7323943661971831,
+          "rowpass_pass": 52,
+          "rowpass_total": 71,
+          "trajpass_rate": 0.7323943661971831,
+          "trajpass_pass": 52,
+          "trajpass_total": 71,
+          "n_judged": 71,
           "n_total": 71,
-          "ci95": null,
-          "routing_accuracy": null
+          "ci95": [
+            0.6338028169014085,
+            0.8309859154929577
+          ],
+          "routing_accuracy": 0.7323943661971831
         },
         "cost": {
           "model_cost_mean": null,
@@ -235,7 +241,7 @@
         "unit": "per-step",
         "paradigm": "pick-one",
         "decision_semantics": "pick-one（+fallback）",
-        "verdict": "参考（结构级：correct 未判定，无质量结论）",
+        "verdict": "真比",
         "note": "同模型 ⇒ 第 2 层退化；上云率是唯一落地成本语义",
         "n_steps": 71,
         "n_instances": 71,
@@ -271,16 +277,19 @@
         },
         "layer2": null,
         "quality": {
-          "rowpass_rate": null,
-          "rowpass_pass": 0,
-          "rowpass_total": 0,
-          "trajpass_rate": null,
-          "trajpass_pass": 0,
-          "trajpass_total": 0,
-          "n_judged": 0,
+          "rowpass_rate": 0.9295774647887324,
+          "rowpass_pass": 66,
+          "rowpass_total": 71,
+          "trajpass_rate": 0.9295774647887324,
+          "trajpass_pass": 66,
+          "trajpass_total": 71,
+          "n_judged": 71,
           "n_total": 71,
-          "ci95": null,
-          "routing_accuracy": null
+          "ci95": [
+            0.8591549295774648,
+            0.9859154929577465
+          ],
+          "routing_accuracy": 0.9295774647887324
         },
         "cost": {
           "model_cost_mean": null,
@@ -319,7 +328,7 @@
         "unit": "per-step",
         "paradigm": "cascade + defer-human",
         "decision_semantics": "cascade + defer-human",
-        "verdict": "参考（结构级：correct 未判定，无质量结论）",
+        "verdict": "参考",
         "note": "defer-human 需定 defer 成本 h 后同轴比",
         "n_steps": 71,
         "n_instances": 71,
@@ -351,14 +360,14 @@
         },
         "layer2": {
           "RowPass": {
-            "pass": 0,
+            "pass": 37,
             "total": 71,
-            "rate": 0.0
+            "rate": 0.5211
           },
           "TrajPass": {
-            "pass": 0,
+            "pass": 37,
             "total": 71,
-            "rate": 0.0
+            "rate": 0.5211
           },
           "CostSave": {
             "total": null,
@@ -367,16 +376,19 @@
           }
         },
         "quality": {
-          "rowpass_rate": null,
-          "rowpass_pass": 0,
-          "rowpass_total": 0,
-          "trajpass_rate": null,
-          "trajpass_pass": 0,
-          "trajpass_total": 0,
-          "n_judged": 0,
+          "rowpass_rate": 0.7708333333333334,
+          "rowpass_pass": 37,
+          "rowpass_total": 48,
+          "trajpass_rate": 0.7708333333333334,
+          "trajpass_pass": 37,
+          "trajpass_total": 48,
+          "n_judged": 48,
           "n_total": 71,
-          "ci95": null,
-          "routing_accuracy": null
+          "ci95": [
+            0.6666666666666666,
+            0.875
+          ],
+          "routing_accuracy": 0.7708333333333334
         },
         "cost": {
           "model_cost_mean": null,
@@ -419,9 +431,9 @@
     }
   },
   "notes": [
-    "结构级先行：T1 answer_table 的 correct 全 None、tokens 0（占位）",
-    "RowPass/TrajPass/路由正确率 = 缺失（未判定），门禁 headroom=0 → not-routeable，不声称质量结论",
+    "质量矩阵判定覆盖：judged 213 / unjudged 0（correct 已从 AgentRouter 缓存回填，None 保留不猜）",
+    "RowPass/TrajPass/路由正确率 = 真实值；routeability 门禁 headroom=0.042254 → not-routeable",
     "ranking/defer 折算已落地：AgentRouter→选中模型正确率、BABR defer→defer 成本 h（占位 0.0）",
-    "真实 correct/tokens 待采集管道回填后重跑，结构不变"
+    "成本轴仍占位：云价 price_usd_per_mtok 为占位相对值、端侧 amort/wh 为 null → 帕累托暂缺（成本轴占位，非结构缺失；tokens_in/out 已回填，待真实单价回填即可折算 $）"
   ]
 }

@@ -18,9 +18,11 @@
 ``harness.runner.run`` 出「routeability 门禁 → 分单元表头（两行成本）→ 组内帕累托 +
 L-DCG」→ 附 baseline 对照。
 
-⚠️ 结构级先行：T1 当前 ``correct`` 全 None、tokens 0（占位），故 join 后 RowPass/TrajPass/
-路由正确率如实报「缺失（未判定）」，门禁 headroom=0（not-routeable）、帕累托无可用点。
-**本模块只落地结构 + 折算 + 报告顺序，不声称任何质量结论**（真实 correct 待采集管道回填）。
+质量轴：``correct`` 已从 AgentRouter 本机缓存回填（见 :mod:`answertable.backfill`），
+RowPass/TrajPass/路由正确率 = 真实值；门禁 headroom 按真实数据计算。成本轴仍占位：
+云价 ``price_usd_per_mtok`` 为占位相对值、端侧 ``amort_usd_per_s``/``wh_per_s`` 为
+null（未定价）→ 组内帕累托暂缺（**成本轴占位，非结构缺失**）。本模块只落地结构 +
+折算 + 报告顺序，成本结论待 T9/T10 真实单价回填后再判。
 """
 from __future__ import annotations
 
@@ -387,7 +389,7 @@ def align_perstep(
                            cost{两行 + defer}, l_dcg, ...} ],
           "pareto": {...},
         },
-        "notes": ["correct 全 None → 结构级先行，不声称质量结论"],
+        "notes": ["correct 已回填 → RowPass/TrajPass/路由正确率 = 真实值；成本轴仍占位"],
       }
     """
     table = _normalize_table(answer_table, split)
@@ -417,15 +419,39 @@ def align_perstep(
         if alg["quality"]["n_judged"] == 0:
             alg["verdict"] = "参考（结构级：correct 未判定，无质量结论）"
 
+    # 统一质量矩阵的判定覆盖（供 notes 如实说明）。
+    judged = unjudged = 0
+    for p in (table or {}).values():
+        for m in ("m0", "m1", "m2"):
+            cell = (p.get(m) or {}).get(quant)
+            if cell is None:
+                continue
+            if cell.get("correct") is None:
+                unjudged += 1
+            else:
+                judged += 1
+
+    gate = (report["routeability"] or {}).get("routeability") or {}
+    headroom = gate.get("headroom")
+    verdict = gate.get("verdict")
+    quality_real = judged > 0
+
+    notes = [
+        f"质量矩阵判定覆盖：judged {judged} / unjudged {unjudged}"
+        + ("（correct 已从 AgentRouter 缓存回填，None 保留不猜）" if quality_real else "（correct 全 None，占位）"),
+        (
+            f"RowPass/TrajPass/路由正确率 = 真实值；routeability 门禁 headroom={headroom} → {verdict}"
+            if quality_real
+            else "RowPass/TrajPass/路由正确率 = 缺失（未判定），不声称质量结论"
+        ),
+        "ranking/defer 折算已落地：AgentRouter→选中模型正确率、BABR defer→defer 成本 h（占位 0.0）",
+        "成本轴仍占位：云价 price_usd_per_mtok 为占位相对值、端侧 amort/wh 为 null → 帕累托暂缺（成本轴占位，非结构缺失；tokens_in/out 已回填，待真实单价回填即可折算 $）",
+    ]
+
     return {
         "routeability": report["routeability"],
         "perstep": perstep,
-        "notes": [
-            "结构级先行：T1 answer_table 的 correct 全 None、tokens 0（占位）",
-            "RowPass/TrajPass/路由正确率 = 缺失（未判定），门禁 headroom=0 → not-routeable，不声称质量结论",
-            "ranking/defer 折算已落地：AgentRouter→选中模型正确率、BABR defer→defer 成本 h（占位 0.0）",
-            "真实 correct/tokens 待采集管道回填后重跑，结构不变",
-        ],
+        "notes": notes,
     }
 
 
@@ -479,7 +505,7 @@ def _render_markdown(result: dict) -> str:
             lines.append(f"- {p['algorithm']}: quality={p['quality']}, cost={p['cost']}{mark}")
         lines.append(f"- AIQ={pareto.get('aiq')}，hypervolume={pareto.get('hypervolume')}")
     else:
-        lines.append("- 无可用点（质量轴缺失 → 帕累托暂缺，结构级如实标注）")
+        lines.append("- 无可用点（成本轴占位/未定价 → 帕累托暂缺，结构级如实标注）")
     lines.append("")
 
     for note in result.get("notes", []):
