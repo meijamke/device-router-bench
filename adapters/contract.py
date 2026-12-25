@@ -16,6 +16,8 @@ step-level 行即可**，不要求两个算法共用一个类继承体系、不�
 输出
   - ``device_bank.jsonl`` 的 step 行，每行必须过 ``device_schema.json``
     （14 个 required 字段；抽象 id ``d?``/``m?``/``s?``；``target_model_id`` 可选、可为 null）。
+  - 可选扩展字段（不新增 required）：``signals``（路由信号中间量）与
+    ``decision``/``rank``/``abstained``/``defer``（非 pick-one 输出规范化，见硬约束 6）。
 
 硬约束（一票否决）
   1. ``device_id`` 必须是 ``devices.json`` 里登记的抽象 id；
@@ -30,6 +32,12 @@ step-level 行即可**，不要求两个算法共用一个类继承体系、不�
      ``is_cloud=true`` / ``is_composite=true``，并把 ``device_id``/``model_id`` 置
      ``null``（不得给云或复合硬塞一个假设备）。旧行（非 cloud、非 composite）仍须
      ``device_id``/``model_id`` 为合法抽象 id。
+  6. 「输出规范化」（非 pick-one，见 ``device_schema.json``）：排序 / 拒答 / 三态 /
+     commit-continue-defer / 委派等**非 pick-one 输出**必须规范化表达为
+     ``decision``（决策语义标签）+ ``selected_endpoint``（即本行 ``device_id`` +
+     ``model_id`` 最终选中的端点）+ 可选 ``rank``（排序位次）/ ``abstained``（拒答）
+     / ``defer``（defer-human）。pick-one 时 ``decision`` 可省略；排序/拒答/defer 的
+     额外结果必须如实落在对应可选字段，不得丢弃语义硬塞成一个 pick-one 端点。
 
 ``convert_step`` 返回的一行不强制在此处做 schema 校验；但校准/测试里要求
 ``jsonschema.validate(row, device_schema)`` 通过，CI 以 ``tests/`` 里的校验为准。
@@ -46,6 +54,8 @@ class TrajectoryProducerAdapter(Protocol):
     一个 adapter 实现这个 Protocol 即满足契约：实现 ``convert_step``（单步 → 单行），
     并让 ``convert`` 批量产出`` device_bank.jsonl`` 行列表。字段级映射规则与「如实说明
     缺省取法」由各 adapter 的 docstring 说明（见 ``agentrouter_adapter.py``）。
+    非 pick-one 输出按硬约束 6 规范化为 ``decision`` + ``selected_endpoint``
+    （``device_id``/``model_id``）+ 可选 ``rank``/``abstained``/``defer``。
     """
 
     def convert_step(self, step: Mapping[str, Any]) -> dict[str, Any]:

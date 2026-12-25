@@ -1,7 +1,7 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
   "title": "DeviceRouterBench step-level 行",
-  "description": "每行 = 一次 agent LLM 调用的题面(messages) + 观测(device/model/scheduledOn/seconds/t0)。seconds = 单次调用端到端延迟（原始记录，时间轴与聚合都从它派生）。target_model_id 仅 capability 打分时填，否则 null。可选扩展字段：correct/output（判题结果/输出，null=未判定）、latency_kind/latency_measured/latency_ms/ttft_ms（延迟口径标记）、is_cloud（路由到云）、is_composite（MoA 复合等无单一设备的步）。device_id/model_id 默认必须是 ^d[0-9]+$/^m[0-9]+$；仅当 is_cloud=true 时两者可为 null，仅当 is_composite=true 时 device_id 可为 null（model_id 仍须 ^m[0-9]+$），见 allOf 约束。",
+  "description": "每行 = 一次 agent LLM 调用的题面(messages) + 观测(device/model/scheduledOn/seconds/t0)。seconds = 单次调用端到端延迟（原始记录，时间轴与聚合都从它派生）。target_model_id 仅 capability 打分时填，否则 null。可选扩展字段：correct/output（判题结果/输出，null=未判定）、latency_kind/latency_measured/latency_ms/ttft_ms（延迟口径标记）、is_cloud（路由到云）、is_composite（MoA 复合等无单一设备的步）。device_id/model_id 默认必须是 ^d[0-9]+$/^m[0-9]+$；仅当 is_cloud=true 时两者可为 null，仅当 is_composite=true 时 device_id 可为 null（model_id 仍须 ^m[0-9]+$），见 allOf 约束。新增可选扩展（T2，均不新增 required）：signals 对象（路由信号中间量 logprobs/confidence/entropy/hidden/embedding/quality）与 decision/rank/abstained/defer（非 pick-one 输出规范化，语义见 adapters/contract.py 硬约束 6）。",
   "type": "object",
   "required": [
     "id", "benchmark", "instance_id", "scenario_id",
@@ -42,7 +42,63 @@
     "latency_ms": {"type": "number", "minimum": 0},
     "ttft_ms": {"type": "number", "minimum": 0},
     "is_cloud": {"type": "boolean"},
-    "is_composite": {"type": "boolean"}
+    "is_composite": {"type": "boolean"},
+    "signals": {
+      "type": "object",
+      "description": "路由信号中间量（可选、按算法而异；只落位、不承诺统一数值/口径）。",
+      "additionalProperties": true,
+      "properties": {
+        "logprobs": {
+          "description": "真实 logprobs：标量聚合值 / per-token 映射 / 列表；未接 → null。",
+          "anyOf": [
+            {"type": "number"},
+            {"type": "array"},
+            {"type": "object"},
+            {"type": "null"}
+          ]
+        },
+        "confidence": {
+          "description": "置信度（按算法口径，可为概率或分数）。",
+          "anyOf": [{"type": "number"}, {"type": "null"}]
+        },
+        "entropy": {
+          "description": "（逐 token / 序列）熵。",
+          "anyOf": [{"type": "number"}, {"type": "null"}]
+        },
+        "hidden": {
+          "description": "hidden state：向量 / 引用 / 哈希。",
+          "anyOf": [{"type": "array"}, {"type": "string"}, {"type": "null"}]
+        },
+        "embedding": {
+          "description": "embedding：向量 / 引用。",
+          "anyOf": [{"type": "array"}, {"type": "string"}, {"type": "null"}]
+        },
+        "quality": {
+          "description": "质量信号（如 BERTScore 等）分数或结构化值。",
+          "anyOf": [{"type": "number"}, {"type": "object"}, {"type": "null"}]
+        }
+      }
+    },
+    "decision": {
+      "description": "非 pick-one 输出的规范化决策语义标签（如 rank/abstain/defer/commit/continue/delegate 等）；pick-one 时可省略或 null。",
+      "anyOf": [{"type": "string", "minLength": 1}, {"type": "null"}]
+    },
+    "rank": {
+      "description": "排序型输出的位次（1-based）或有序端点/模型 id 列表；非排序时省略或 null。",
+      "anyOf": [
+        {"type": "integer", "minimum": 1},
+        {"type": "array", "items": {"type": "string"}},
+        {"type": "null"}
+      ]
+    },
+    "abstained": {
+      "description": "拒答标记（Self-REF 三态含 abstain）：true = 本步拒答。",
+      "type": "boolean"
+    },
+    "defer": {
+      "description": "commit-continue-defer 的 defer 结果：true / 目标名 = 委派给人（defer-human），null = 不适用。",
+      "anyOf": [{"type": "boolean"}, {"type": "string"}, {"type": "null"}]
+    }
   },
   "allOf": [
     {
