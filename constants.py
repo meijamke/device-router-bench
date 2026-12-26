@@ -88,9 +88,46 @@ def capability_map() -> dict[str, int]:
     return {m["model_id"]: int(m["capability"]) for m in load_models()}
 
 
-def price_map() -> dict[str, float]:
-    """{model_id: price_usd_per_mtok}，供 CostSave 用。"""
-    return {m["model_id"]: float(m["price_usd_per_mtok"]) for m in load_models()}
+def _num(v):
+    """非 bool 的数值 → 自身，否则 None（bool 是 int 子类，排除掉）。"""
+    if isinstance(v, bool):
+        return None
+    return v if isinstance(v, (int, float)) else None
+
+
+# price_map 的「代表性单价」= price_in × (1−w) + price_out × w，w 取 answer_table 聚合的
+# 输出 token 占比（约 240K 输出 / 2.0M 输入 ≈ 0.12，见 data/answertable）。仅用于
+# score.cost_save / label_target_model 的**标量相对排序**；真实成本走
+# price_in_map()/price_out_map() × 实际 token（cost_model.model_cost_usd）。
+OUTPUT_TOKEN_WEIGHT = 0.12
+
+
+def price_in_map() -> dict[str, float | None]:
+    """{model_id: price_usd_per_mtok_in}（输入单价，$ / 百万 token）；未定价 → None。"""
+    return {m["model_id"]: _num(m.get("price_usd_per_mtok_in")) for m in load_models()}
+
+
+def price_out_map() -> dict[str, float | None]:
+    """{model_id: price_usd_per_mtok_out}（输出单价，$ / 百万 token）；未定价 → None。"""
+    return {m["model_id"]: _num(m.get("price_usd_per_mtok_out")) for m in load_models()}
+
+
+def price_map() -> dict[str, float | None]:
+    """{model_id: 代表性 $/Mtok}（输入/输出按 workload 输出占比加权），供 CostSave 标量排序。
+
+    只是相对排序代理（不含真实 token 数），真实成本用 price_in_map/price_out_map × token。
+    未定价（in/out 任一为 null，如已下架的 m1/m2）→ None（调用方按「无穷贵/不可比」处理）。
+    """
+    w = OUTPUT_TOKEN_WEIGHT
+    out: dict[str, float | None] = {}
+    for m in load_models():
+        pin = _num(m.get("price_usd_per_mtok_in"))
+        pout = _num(m.get("price_usd_per_mtok_out"))
+        if pin is None or pout is None:
+            out[m["model_id"]] = None
+        else:
+            out[m["model_id"]] = pin * (1 - w) + pout * w
+    return out
 
 
 def model_by_name(name: str) -> str | None:

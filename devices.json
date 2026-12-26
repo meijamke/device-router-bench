@@ -1,19 +1,37 @@
 {
-  "_comment": "设备配置（纯位置层，无 capability）。device_id=抽象路由键；label=人类描述；uuid=PAIR scheduledOn 观测值；legacy_name=旧数据/EdgeRouter 的设备观测名。三者都是观测元数据，路由/打分逻辑只用 device_id。W5 统一注册：d0/d1/d2=EdgeRouter/PAIR 的真实设备（jiuwen/synco/admin）；d3/d4/d5=AgentRouter 的弱/中/强档设备（其观测名 device-weak/medium/strong 在 adapters/agentrouter_map.json 映射到 d3/d4/d5，与 d0/d1/d2 解耦，避免同一抽象 id 承载两种语义）。\n\nT4 成本模型（cost_model 统一折算的端侧部分，见 docs/cost-model-统一折算与两行记账.md）：\n- amort_usd_per_s = 设备摊销单价（美元/秒）；wh_per_s = 电费单价（美元/秒，= 电价 $/kWh × 功耗 kW ÷ 3600）。\n- ⚠️ 两者当前均为 null = 未采集真实摊销价/电价（占位，不假装已定价）；端侧货币成本 = (amort_usd_per_s + wh_per_s) × seconds 在 null 时无法折算 $，如实标「相对值」不入主前沿。",
+  "_comment": "设备配置（纯位置层，无 capability）。device_id=抽象路由键；label=人类描述；uuid=PAIR scheduledOn 观测值；legacy_name=旧数据/EdgeRouter 的设备观测名。三者都是观测元数据，路由/打分逻辑只用 device_id。W5 统一注册：d0/d1/d2=EdgeRouter/PAIR 的真实设备（jiuwen/synco/admin）；d3/d4/d5=AgentRouter 的弱/中/强档设备；d6-d13=各 baseline 算法的端侧/计算节点。\n\nP0-2 成本轴补全：amort_usd_per_s / wh_per_s 由可配置假设回填（无真机数据 → 全部标 assumption，公式见 _assumptions.formulas）。注意这些是「端侧设备」口径：只有 is_cloud=false 的步才按 (amort+wh)×seconds 折算；云 API 模型（m0/m1/m2）的成本走 models.json 的 price_usd_per_mtok_in/out（token 成本），不经过本表。",
+  "_assumptions": {
+    "formulas": {
+      "amort_usd_per_s": "device_cost_usd / (lifespan_years * 365.25 * 24 * 3600 * utilization)",
+      "wh_per_s": "power_w / 1000 * electricity_usd_per_kwh / 3600"
+    },
+    "defaults": {
+      "lifespan_years": 3,
+      "utilization": 1.0,
+      "electricity_usd_per_kwh": 0.12
+    },
+    "hardware_classes": {
+      "edge-small": {"device_cost_usd": 800, "power_w": 150, "note": "≈7B 级模型的小 GPU 设备（8-12GB）"},
+      "edge-gpu": {"device_cost_usd": 3000, "power_w": 350, "note": "单张 24GB GPU 工作站（≈32-35B 量化模型）"},
+      "compute-node": {"device_cost_usd": 8000, "power_w": 600, "note": "A10/A100 级计算服务器（≈32B+ 或强档模型）"}
+    },
+    "sensitivity": "电价 $0.06–0.30/kWh、年限 2–5 年、利用率 0.5–1.0 时，amort+wh 约在 0.5×–3× 基准值之间；具体数值变化不改变结论方向（端侧 $/s 量级 1e-5，远低于云 token 成本量级）。",
+    "note": "全部为可配置假设（无真机数据），非实测；实现公式见 cost_model.amort_usd_per_s / cost_model.wh_per_s，与 docs/cost-model-统一折算与两行记账.md 对齐。"
+  },
   "devices": [
-    {"device_id": "d0", "label": "设备A", "uuid": "2e80a881-7945-4d87-817c-0a789192d9d2", "legacy_name": "jiuwen", "amort_usd_per_s": null, "wh_per_s": null},
-    {"device_id": "d1", "label": "设备B", "uuid": "63988b33-21c7-4882-ba4c-ef0ee6b4bf02", "legacy_name": "synco", "amort_usd_per_s": null, "wh_per_s": null},
-    {"device_id": "d2", "label": "设备C", "uuid": "f9ba94bb-00a7-4c63-a025-4719eb452674", "legacy_name": "admin", "amort_usd_per_s": null, "wh_per_s": null},
-    {"device_id": "d3", "label": "AgentRouter 弱档设备", "uuid": null, "legacy_name": null, "amort_usd_per_s": null, "wh_per_s": null},
-    {"device_id": "d4", "label": "AgentRouter 中档设备", "uuid": null, "legacy_name": null, "amort_usd_per_s": null, "wh_per_s": null},
-    {"device_id": "d5", "label": "AgentRouter 强档设备", "uuid": null, "legacy_name": null, "amort_usd_per_s": null, "wh_per_s": null},
-    {"device_id": "d6", "label": "Hera 边缘设备", "uuid": null, "legacy_name": null, "amort_usd_per_s": null, "wh_per_s": null},
-    {"device_id": "d7", "label": "BABR 计算节点", "uuid": null, "legacy_name": null, "amort_usd_per_s": null, "wh_per_s": null},
-    {"device_id": "d8", "label": "Hybrid-LLM 级联节点", "uuid": null, "legacy_name": null, "amort_usd_per_s": null, "wh_per_s": null},
-    {"device_id": "d9", "label": "Self-REF 本地设备", "uuid": null, "legacy_name": null, "amort_usd_per_s": null, "wh_per_s": null},
-    {"device_id": "d10", "label": "ConsRoute 端侧节点", "uuid": null, "legacy_name": null, "amort_usd_per_s": null, "wh_per_s": null},
-    {"device_id": "d11", "label": "HybridInfer 端侧节点", "uuid": null, "legacy_name": null, "amort_usd_per_s": null, "wh_per_s": null},
-    {"device_id": "d12", "label": "RSI-Router 子任务节点", "uuid": null, "legacy_name": null, "amort_usd_per_s": null, "wh_per_s": null},
-    {"device_id": "d13", "label": "Delegent 端侧 SLM 节点", "uuid": null, "legacy_name": null, "amort_usd_per_s": null, "wh_per_s": null}
+    {"device_id": "d0", "label": "设备A", "uuid": "2e80a881-7945-4d87-817c-0a789192d9d2", "legacy_name": "jiuwen", "device_cost_usd": 3000, "power_w": 350, "lifespan_years": 3, "utilization": 1.0, "electricity_usd_per_kwh": 0.12, "amort_usd_per_s": 3.16880878e-05, "wh_per_s": 1.16666667e-05, "assumption": true, "note": "EdgeRouter/PAIR 设备A × qwen3.6:35b q4（edge-gpu 类）"},
+    {"device_id": "d1", "label": "设备B", "uuid": "63988b33-21c7-4882-ba4c-ef0ee6b4bf02", "legacy_name": "synco", "device_cost_usd": 3000, "power_w": 350, "lifespan_years": 3, "utilization": 1.0, "electricity_usd_per_kwh": 0.12, "amort_usd_per_s": 3.16880878e-05, "wh_per_s": 1.16666667e-05, "assumption": true, "note": "EdgeRouter/PAIR 设备B × qwen3.6:35b q4（edge-gpu 类）"},
+    {"device_id": "d2", "label": "设备C", "uuid": "f9ba94bb-00a7-4c63-a025-4719eb452674", "legacy_name": "admin", "device_cost_usd": 3000, "power_w": 350, "lifespan_years": 3, "utilization": 1.0, "electricity_usd_per_kwh": 0.12, "amort_usd_per_s": 3.16880878e-05, "wh_per_s": 1.16666667e-05, "assumption": true, "note": "EdgeRouter/PAIR 设备C × qwen3.6:35b q4（edge-gpu 类）"},
+    {"device_id": "d3", "label": "AgentRouter 弱档设备", "uuid": null, "legacy_name": null, "device_cost_usd": 800, "power_w": 150, "lifespan_years": 3, "utilization": 1.0, "electricity_usd_per_kwh": 0.12, "amort_usd_per_s": 8.45015675e-06, "wh_per_s": 5e-06, "assumption": true, "note": "AgentRouter 弱档 d3 × qwen2.5-7b（edge-small 类）"},
+    {"device_id": "d4", "label": "AgentRouter 中档设备", "uuid": null, "legacy_name": null, "device_cost_usd": 8000, "power_w": 600, "lifespan_years": 3, "utilization": 1.0, "electricity_usd_per_kwh": 0.12, "amort_usd_per_s": 8.45015675e-05, "wh_per_s": 2e-05, "assumption": true, "note": "AgentRouter 中档 d4 × qwen2.5-32b（compute-node 类，32B 需 40GB 级显存）"},
+    {"device_id": "d5", "label": "AgentRouter 强档设备", "uuid": null, "legacy_name": null, "device_cost_usd": 8000, "power_w": 600, "lifespan_years": 3, "utilization": 1.0, "electricity_usd_per_kwh": 0.12, "amort_usd_per_s": 8.45015675e-05, "wh_per_s": 2e-05, "assumption": true, "note": "AgentRouter 强档 d5 × deepseek-v4.1-flash（compute-node 类）；该模型实为云 API 模型，端侧成本仅作抽象占位"},
+    {"device_id": "d6", "label": "Hera 边缘设备", "uuid": null, "legacy_name": null, "device_cost_usd": 800, "power_w": 150, "lifespan_years": 3, "utilization": 1.0, "electricity_usd_per_kwh": 0.12, "amort_usd_per_s": 8.45015675e-06, "wh_per_s": 5e-06, "assumption": true, "note": "Hera 边缘设备 d6 × m1（edge-small 类）"},
+    {"device_id": "d7", "label": "BABR 计算节点", "uuid": null, "legacy_name": null, "device_cost_usd": 8000, "power_w": 600, "lifespan_years": 3, "utilization": 1.0, "electricity_usd_per_kwh": 0.12, "amort_usd_per_s": 8.45015675e-05, "wh_per_s": 2e-05, "assumption": true, "note": "BABR 计算节点 d7（A10 级，compute-node 类）"},
+    {"device_id": "d8", "label": "Hybrid-LLM 级联节点", "uuid": null, "legacy_name": null, "device_cost_usd": 3000, "power_w": 350, "lifespan_years": 3, "utilization": 1.0, "electricity_usd_per_kwh": 0.12, "amort_usd_per_s": 3.16880878e-05, "wh_per_s": 1.16666667e-05, "assumption": true, "note": "Hybrid-LLM 级联节点 d8 × m1/m0（edge-gpu 类）"},
+    {"device_id": "d9", "label": "Self-REF 本地设备", "uuid": null, "legacy_name": null, "device_cost_usd": 800, "power_w": 150, "lifespan_years": 3, "utilization": 1.0, "electricity_usd_per_kwh": 0.12, "amort_usd_per_s": 8.45015675e-06, "wh_per_s": 5e-06, "assumption": true, "note": "Self-REF 本地设备 d9 × m1（edge-small 类）"},
+    {"device_id": "d10", "label": "ConsRoute 端侧节点", "uuid": null, "legacy_name": null, "device_cost_usd": 3000, "power_w": 350, "lifespan_years": 3, "utilization": 1.0, "electricity_usd_per_kwh": 0.12, "amort_usd_per_s": 3.16880878e-05, "wh_per_s": 1.16666667e-05, "assumption": true, "note": "ConsRoute 端侧节点 d10 × m1/m2（edge-gpu 类）"},
+    {"device_id": "d11", "label": "HybridInfer 端侧节点", "uuid": null, "legacy_name": null, "device_cost_usd": 3000, "power_w": 350, "lifespan_years": 3, "utilization": 1.0, "electricity_usd_per_kwh": 0.12, "amort_usd_per_s": 3.16880878e-05, "wh_per_s": 1.16666667e-05, "assumption": true, "note": "HybridInfer 端侧节点 d11 × m1/m2（edge-gpu 类）"},
+    {"device_id": "d12", "label": "RSI-Router 子任务节点", "uuid": null, "legacy_name": null, "device_cost_usd": 3000, "power_w": 350, "lifespan_years": 3, "utilization": 1.0, "electricity_usd_per_kwh": 0.12, "amort_usd_per_s": 3.16880878e-05, "wh_per_s": 1.16666667e-05, "assumption": true, "note": "RSI-Router 子任务节点 d12 × m0/m1（edge-gpu 类）"},
+    {"device_id": "d13", "label": "Delegent 端侧 SLM 节点", "uuid": null, "legacy_name": null, "device_cost_usd": 800, "power_w": 150, "lifespan_years": 3, "utilization": 1.0, "electricity_usd_per_kwh": 0.12, "amort_usd_per_s": 8.45015675e-06, "wh_per_s": 5e-06, "assumption": true, "note": "Delegent 端侧 SLM 节点 d13 × m1（edge-small 类）"}
   ]
 }

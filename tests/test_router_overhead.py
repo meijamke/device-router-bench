@@ -112,8 +112,8 @@ def _real_cm() -> dict:
     for d in ("d0", "d1", "d2", "d3", "d4", "d5", "d6", "d7",
               "d8", "d9", "d10", "d11", "d12", "d13"):
         cm[d] = {"amort_usd_per_s": 0.001, "wh_per_s": 0.0001}
-    for m, p in (("m0", 1.0), ("m1", 0.2), ("m2", 0.5), ("m3", 1.2)):
-        cm[m] = {"price_usd_per_mtok": p}
+    for m, pin, pout in (("m0", 1.0, 1.0), ("m1", 0.2, 0.2), ("m2", 0.5, 0.5), ("m3", 1.2, 1.2)):
+        cm[m] = {"price_usd_per_mtok_in": pin, "price_usd_per_mtok_out": pout}
     return cm
 
 
@@ -124,13 +124,17 @@ def _step_row() -> dict:
         "role": "user", "turn": 1, "messages": [], "scheduledOn": "",
         "model_id": "m1", "target_model_id": "m0", "device_id": "d3",
         "is_cloud": False, "seconds": 10.0, "t0": 0.0, "correct": True,
+        # P0-2 起 gross CostSave 用真实 token 成本：tokens_in × 云价（输入/输出分开）。
+        "selected_model_id": "m1",
+        "tokens_in": 1_000_000, "tokens_out": 0,
+        "target_tokens_in": 1_000_000, "target_tokens_out": 0,
     }
 
 
 def test_cost_metrics_gross_vs_net_contrast():
     cm = _real_cm()
     c = runner.cost_metrics([_step_row()], cm, overhead_usd=0.3)
-    # gross CostSave = price(m0) − price(m1) = 1.0 − 0.2 = 0.8（未扣）。
+    # gross CostSave（真实 token 成本）= token_cost(m0) − token_cost(m1) = 1.0 − 0.2 = 0.8（未扣）。
     assert c["cost_save_gross_mean"] == pytest.approx(0.8)
     # net CostSave = 0.8 − 0.3（先扣 router_overhead）。
     assert c["cost_save_net_mean"] == pytest.approx(0.5)

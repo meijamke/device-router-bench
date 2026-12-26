@@ -36,6 +36,20 @@
     "seconds": {"type": "number", "minimum": 0},
     "t0": {"type": "number"},
     "correct": {"anyOf": [{"type": "boolean"}, {"type": "null"}]},
+    "tokens_in": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "本步选中模型的输入 token 数（answer_table join 回填，供成本轴 model_cost_usd 折算；null/缺失=未回填）。"
+    },
+    "tokens_out": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "本步选中模型的输出 token 数（answer_table join 回填，供成本轴 model_cost_usd 折算）。"
+    },
+    "selected_model_id": {
+      "anyOf": [{"type": "string", "pattern": "^m[0-9]+$"}, {"type": "null"}],
+      "description": "本步「选中模型」折算后的抽象 id（云步无 model_id 时按强档折算，如 cloud→m0；answer_table join 回填，供成本轴/ CostSave 用）。"
+    },
     "output": {"anyOf": [{"type": "string"}, {"type": "null"}]},
     "latency_kind": {"type": "string", "enum": ["model_ms", "wall_s", "ttft_ms"]},
     "latency_measured": {"type": "boolean"},

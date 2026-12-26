@@ -19,10 +19,10 @@
 L-DCG」→ 附 baseline 对照。
 
 质量轴：``correct`` 已从 AgentRouter 本机缓存回填（见 :mod:`answertable.backfill`），
-RowPass/TrajPass/路由正确率 = 真实值；门禁 headroom 按真实数据计算。成本轴仍占位：
-云价 ``price_usd_per_mtok`` 为占位相对值、端侧 ``amort_usd_per_s``/``wh_per_s`` 为
-null（未定价）→ 组内帕累托暂缺（**成本轴占位，非结构缺失**）。本模块只落地结构 +
-折算 + 报告顺序，成本结论待 T9/T10 真实单价回填后再判。
+RowPass/TrajPass/路由正确率 = 真实值；门禁 headroom 按真实数据计算。成本轴已补全（P0-2）：
+云价 ``price_usd_per_mtok_in/out`` 为真实官方价（m0=DeepSeek-V4.1-Flash；m1/m2=Qwen2.5
+已下架→null）、端侧 ``amort_usd_per_s``/``wh_per_s`` 为可配置假设；云步 model_cost 用
+answer_table tokens × 云价折算，端侧步 seconds 仍占位（0）→ 端侧成本≈0、如实标 assumption。
 """
 from __future__ import annotations
 
@@ -36,6 +36,7 @@ from typing import Any, Iterable, Mapping
 BASE = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(BASE))
 
+import cost_model  # noqa: E402
 import routeability as R  # noqa: E402
 import router_overhead as ROH  # noqa: E402
 from harness import runner  # noqa: E402
@@ -166,22 +167,67 @@ def answer_correct(
     return None
 
 
+def answer_cell(
+    answer_table: Mapping[str, Any] | None,
+    prefix: str | None,
+    model: str | None,
+    quant: str = DEFAULT_QUANT,
+) -> Mapping[str, Any] | None:
+    """读 ``answer_table[prefix][model][quant]`` 完整单元格 ``{correct, tokens_in, tokens_out}``。
+
+    兼容三种形态（与 :func:`answer_correct` 同构）；任一缺失 → None（不猜）。
+    """
+    if answer_table is None or not prefix or not model:
+        return None
+    cells = answer_table.get(prefix)
+    if not isinstance(cells, Mapping):
+        return None
+    cell = cells.get(model)
+    if isinstance(cell, Mapping) and "correct" not in cell:
+        cell = cell.get(quant)
+    if isinstance(cell, Mapping):
+        return cell
+    if cell is True or cell is False or cell is None:
+        return {"correct": cell}
+    return None
+
+
 def join_answer_table(
     rows: list[dict],
     answer_table: Mapping[str, Any] | None,
     quant: str = DEFAULT_QUANT,
+    cm: dict | None = None,
 ) -> list[dict]:
-    """结构级对齐：把每步选中模型的 unified ``correct`` 从 answer_table 回填到 ``row["correct"]``。
+    """结构级对齐：把每步选中模型的 ``correct`` + ``tokens_in/out`` 从 answer_table 回填。
 
-    这是「4 算法在同一质量矩阵上出结构级 correct」的落点：无论各算法 adapter 自身带了
-    什么观测 correct，此处一律用**同一份** answer_table 的 judge 结果覆盖（defer 步恒
-    None）。当前 answer_table correct 全 None → 回填后仍是 None（如实「未判定」），不猜。
+    这是「4 算法在同一质量矩阵上出结构级 correct + 真实 token 成本」的落点：无论各算法
+    adapter 自身带了什么观测 correct，此处一律用**同一份** answer_table 的 judge 结果覆盖
+    （defer 步恒 None）。回填字段：
+
+    - ``correct``：选中模型 judge 结果（``answer_correct``）；
+    - ``selected_model_id`` / ``tokens_in`` / ``tokens_out``：选中模型的抽象 id + token（供
+      成本轴 ``model_cost_usd`` / CostSave 用）；
+    - ``target_model_id`` / ``target_tokens_in`` / ``target_tokens_out``：该 prefix 的
+      「最便宜且 correct」模型及其 token（``cost_model.cheapest_correct_model``，供净
+      CostSave 用；无已定价的 correct 候选 → None，不猜）。
+
     原地修改并返回 ``rows``（便于链式调用后直接喂 harness）。
     """
     for r in rows:
         model = selected_model_of(r)
         prefix = prefix_key_of(r)
         r["correct"] = answer_correct(answer_table, prefix, model, quant)
+        cell = answer_cell(answer_table, prefix, model, quant)
+        r["selected_model_id"] = model
+        r["tokens_in"] = (cell or {}).get("tokens_in")
+        r["tokens_out"] = (cell or {}).get("tokens_out")
+        tgt = cost_model.cheapest_correct_model(answer_table.get(prefix) if answer_table else None, cm, quant)
+        if tgt is None:
+            r["target_model_id"] = None
+            r["target_tokens_in"] = None
+            r["target_tokens_out"] = None
+        else:
+            r["target_model_id"], r["target_tokens_in"], r["target_tokens_out"] = tgt
     return rows
 
 
@@ -390,7 +436,7 @@ def align_perstep(
                            cost{两行 + defer}, l_dcg, ...} ],
           "pareto": {...},
         },
-        "notes": ["correct 已回填 → RowPass/TrajPass/路由正确率 = 真实值；成本轴仍占位"],
+        "notes": ["correct 已回填 → RowPass/TrajPass/路由正确率 = 真实值；成本轴已回填真实云价 + 端侧假设"],
       }
     """
     table = _normalize_table(answer_table, split)
@@ -399,7 +445,7 @@ def align_perstep(
 
     joined: dict[str, list[dict]] = {}
     for key, rows in algorithms_rows.items():
-        joined[key] = join_answer_table(list(rows), table, quant)
+        joined[key] = join_answer_table(list(rows), table, quant, cm=cm)
 
     # 复用 harness：routeability 门禁 + baseline 集 + 组内帕累托 + L-DCG。
     report = runner.run(
@@ -447,7 +493,8 @@ def align_perstep(
         ),
         "ranking/defer 折算已落地：AgentRouter→选中模型正确率、BABR defer→defer 成本 h（占位 0.0）",
         "router_overhead 实际记账（P0-3）：决策时间/token/调用已登记（AgentRouter 公开 0.095–0.134ms，其余 unknown 不编造）；折算 $ 单价未定价 → overhead $ 暂缺，CostSave 先扣逻辑已落地、数值待单价回填",
-        "成本轴仍占位：云价 price_usd_per_mtok 为占位相对值、端侧 amort/wh 为 null → 帕累托暂缺（成本轴占位，非结构缺失；tokens_in/out 已回填，待真实单价回填即可折算 $）",
+        "成本轴已回填真实云价（m0=DeepSeek-V4.1-Flash $0.15/$0.6 per M；m1/m2=Qwen2.5 已下架→null）+ 端侧摊销/电费假设；云步 model_cost 用 answer_table tokens 折算，端侧步 seconds 仍占位（0）→ 端侧成本≈0、如实标 assumption",
+        "CostSave 仅 m0 有真实价（m1/m2 已下架）→ gross 为 0/缺失（target 也是 m0，无可比的更便宜替代）；net 需先扣 router_overhead（overhead $ 暂缺）→ 暂缺失，不夸大「路由省钱」",
     ]
 
     return {
@@ -507,7 +554,7 @@ def _render_markdown(result: dict) -> str:
             lines.append(f"- {p['algorithm']}: quality={p['quality']}, cost={p['cost']}{mark}")
         lines.append(f"- AIQ={pareto.get('aiq')}，hypervolume={pareto.get('hypervolume')}")
     else:
-        lines.append("- 无可用点（成本轴占位/未定价 → 帕累托暂缺，结构级如实标注）")
+        lines.append("- 无可用点（成本轴缺失：无已定价的云步 token 成本 → 帕累托暂缺，结构级如实标注）")
     lines.append("")
 
     lines.append("## 4. CostSave 扣与不扣（contrast：gross → net）")

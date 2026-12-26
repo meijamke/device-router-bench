@@ -48,12 +48,13 @@ def test_label_target_model_empty_and_no_correct_return_none():
 
 
 def test_label_target_model_default_price_map():
-    # 不传 prices：默认走 constants.price_map()（m1=0.2 < m0=1.0）。
+    # 不传 prices：默认走 constants.price_map()。m0 有真实云价（0.204 代表性标量）、
+    # m1/m2 已下架 → None（按无穷贵处理）→ target 取 m0。
     candidates = [
         {"model_id": "m0", "correct": True},
         {"model_id": "m1", "correct": True},
     ]
-    assert S.label_target_model(candidates) == "m1"
+    assert S.label_target_model(candidates) == "m0"
 
 
 def test_label_target_model_unknown_price_fallback():
@@ -221,9 +222,12 @@ def test_score_cli_candidates_fills_targets(tmp_path, capsys, monkeypatch):
         "i1@0": [{"model_id": "m2", "correct": True}],
     }), encoding="utf-8")
     monkeypatch.setattr(sys, "argv", ["score.py", "--bank", str(bank), "--candidates", str(cand)])
+    # 默认 price_map 仅 m0 有真实价（m1/m2 已下架 → null），故 CLI 场景注入显式价表，
+    # 保持原「三行都回填 target=m2」的降级验证路径（m0=1.0 m1=0.2 m2=0.5）。
+    monkeypatch.setattr(C, "price_map", lambda: {"m0": 1.0, "m1": 0.2, "m2": 0.5})
     S.main()
     out = json.loads(capsys.readouterr().out)
-    # 三行都回填 target=m2（models.json: m0=1.0 m1=0.2 m2=0.5）→ (0.5-1.0)+(0.5-1.0)+(0.5-0.2) = -0.7
+    # 三行都回填 target=m2 → (0.5-1.0)+(0.5-1.0)+(0.5-0.2) = -0.7
     assert out["CostSave"]["n"] == 3
     assert out["CostSave"]["total"] == pytest.approx(-0.7)
 

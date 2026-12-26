@@ -8,8 +8,9 @@
               评「选对没选对」）。
   - TrajPass 一个 instance 内所有步 RowPass 的乘积（全部通过才算通过）。
   - CostSave 每步 成本(target_model_id) − 成本(model_id)（省了多少；正 = 更省）。
-              成本用 models.json 的 price_usd_per_mtok（当前是占位相对值，非真实
-              价格，见 PR 描述）。
+              成本用 models.json 的输入/输出云价（price_usd_per_mtok_in/out）的
+              代表性标量（constants.price_map()）；真实 $ 成本走 cost_model × token。
+              未定价（如已下架的 m1/m2）→ None，不编造。
 
 生效条件：模型之间有差异（异模型）。同模型时本层退化不输出——score() 返回 None，
 不把同模型数据当 capability 打分。
@@ -32,8 +33,8 @@ sys.path.insert(0, str(BASE))
 import constants as C  # noqa: E402
 
 
-def _prices(prices=None) -> dict[str, float]:
-    """成本表；未显式传入时用 models.json 的 price_usd_per_mtok。"""
+def _prices(prices=None) -> dict[str, float | None]:
+    """成本表；未显式传入时用 models.json 的输入/输出云价代表性标量（constants.price_map()）。"""
     return C.price_map() if prices is None else prices
 
 
@@ -43,12 +44,17 @@ def label_target_model(candidates, prices=None) -> str | None:
     candidates: [{model_id, correct}, ...]，即某一步（prefix）各候选模型的观测。
       correct is None（未判定）不进 target 候选；只有 correct is True 的模型能当 target。
     返回 correct==True 且成本最低的 model_id；空集 / 无 correct==True 候选时返回 None。
-    成本未知的模型按「无穷贵」处理（仍够用，但排在已知成本者之后）；成本并列时按
-    model_id 字典序取最前者，保证确定性。
+    成本未知（None/未定价）的模型按「无穷贵」处理（仍够用，但排在已知成本者之后）；
+    成本并列时按 model_id 字典序取最前者，保证确定性。
     """
     price = _prices(prices)
+
+    def _cost(mid):
+        v = price.get(mid)
+        return float("inf") if v is None else v
+
     viable = [
-        (price.get(c["model_id"], float("inf")), c["model_id"])
+        (_cost(c["model_id"]), c["model_id"])
         for c in candidates
         if c.get("correct") is True
     ]

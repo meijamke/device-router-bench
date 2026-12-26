@@ -134,13 +134,13 @@ class TestUnits:
 # runner
 # ---------------------------------------------------------------------------
 
-# 真实折算成本模型（测试用）：摊销/电费 + 模型单价都非 null。
+# 真实折算成本模型（测试用）：摊销/电费 + 模型单价（输入/输出分开）都非 null。
 def _real_cm() -> dict:
     cm = {}
     for d in ("d0", "d1", "d2", "d3", "d4", "d5"):
         cm[d] = {"amort_usd_per_s": 0.001, "wh_per_s": 0.0001}
-    for m, p in (("m0", 1.0), ("m1", 0.2), ("m2", 0.5), ("m3", 1.2)):
-        cm[m] = {"price_usd_per_mtok": p}
+    for m, pin, pout in (("m0", 0.15, 0.6), ("m1", 0.2, 0.2), ("m2", 0.5, 0.5), ("m3", 1.2, 1.2)):
+        cm[m] = {"price_usd_per_mtok_in": pin, "price_usd_per_mtok_out": pout}
     return cm
 
 
