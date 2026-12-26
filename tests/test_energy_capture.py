@@ -187,6 +187,31 @@ def test_sampling_budget_tokens_cap():
     assert budget.exhausted()
 
 
+def test_parse_powermetrics_power_mw():
+    ec = _load_upstream("energy_capture")
+    sample = (
+        "CPU Power: 902 mW\n"
+        "GPU Power: 0 mW\n"
+        "ANE Power: 0 mW\n"
+        "Combined Power (CPU + GPU + ANE): 1234 mW\n"
+    )
+    assert ec.parse_powermetrics_power_mw(sample) == 1234.0
+
+
+def test_parse_powermetrics_power_mw_ignores_non_combined():
+    ec = _load_upstream("energy_capture")
+    # 只有 CPU 单列、无 Combined Power → 不把单列当整机 → None。
+    assert ec.parse_powermetrics_power_mw("CPU Power: 500 mW\n") is None
+    assert ec.parse_powermetrics_power_mw("no match at all") is None
+
+
+def test_powermetrics_backend_returns_none_without_powermetrics():
+    ec = _load_upstream("energy_capture")
+    # 无 powermetrics（本机非 macOS）或无权运行时 → sample_w 返回 None（不编造）。
+    backend = ec.MacPowermetricsBackend(sudo=False)
+    assert backend.sample_w() is None
+
+
 # --------------------------------------------------------------------------- #
 # upstream/energy_backfill.py：聚合 + 回填
 # --------------------------------------------------------------------------- #
