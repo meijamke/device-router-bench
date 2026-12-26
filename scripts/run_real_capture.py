@@ -88,6 +88,8 @@ def main() -> int:
     ap.add_argument("--think", action="store_true", default=False,
                     help="开启 qwen3 思考模式（默认关，直接作答，加速且无 CoT）")
     ap.add_argument("--num-predict", type=int, default=128)
+    ap.add_argument("--capture-tag", default="local_unconfigured",
+                    help="采集口径标记：默认 local_unconfigured（本地未在 models.json 注册的真实模型）")
     ap.add_argument("--budget-max-prefixes", type=int, default=50)
     ap.add_argument("--budget-max-steps", type=int, default=2)
     ap.add_argument("--budget-max-total", type=int, default=100)
@@ -118,6 +120,8 @@ def main() -> int:
     rows = run_capture(
         prefixes=prefixes, spec=spec, budget=budget,
         backend=backend, judge=arithmetic_judge, validate=True,
+        served_models=dict(model_map),       # 抽象 id → 真实服务模型名（qwen3:0.6b 等）
+        capture_tags={k: args.capture_tag for k in model_map},
     )
     n = emit_bank(rows, args.out)
     measured = sum(1 for r in rows if r.get("latency_measured"))

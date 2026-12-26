@@ -20,14 +20,14 @@
       "path": "results/new_multimodel_bank.jsonl",
       "kind": "step_bank",
       "role": "quality_loop",
-      "quality_loop_eligible": true,
+      "quality_loop_eligible": false,
       "status": "partial_capture",
       "n_rows": 24,
       "models": ["m1"],
       "scenarios": ["s4"],
       "has_correct": true,
       "has_latency_measured": true,
-      "note": "T11 真机窗口（2026-12-26）部分真实采集：本地唯一可达真实模型 qwen3:0.6b 映射为 m1，真实推理（latency_measured=true）+ 数值抽取 judge 真判 correct（12/24）。单模型，未达成「多模型≥2」：35b 真机不可达、第二个模型 registry 拉取卡死（详见 docs/真机采集记录-2026-12-26.md）。",
+      "note": "T11 真机窗口（2026-12-26）部分真实采集：本地唯一可达真实模型 qwen3:0.6b（未在 models.json 注册）真实推理（latency_measured=true 24/24）+ 数值抽取 judge 真判 correct（12/24）。⚠️ 这不是 config 的 m1（m1=Qwen2.5-7B-Instruct 弱档）：每行 model_id=m1 仅是端点占位，served_model=qwen3:0.6b + capture_tag=local_unconfigured 显式标注真实服务模型与「本地未注册」口径。本产物只作采集管线真机验证证据（quality_loop_eligible=false，不进入质量-成本-延迟闭环）；单模型未达成「多模型≥2」，35b 真机不可达、第二个模型 registry 拉取卡死（详见 docs/真机采集记录-2026-12-26.md）。",
       "created_by": "issue #47 (T11)"
     }
   ]

@@ -1,7 +1,7 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
   "title": "DeviceRouterBench step-level 行",
-  "description": "每行 = 一次 agent LLM 调用的题面(messages) + 观测(device/model/scheduledOn/seconds/t0)。seconds = 单次调用端到端延迟（原始记录，时间轴与聚合都从它派生）。target_model_id 仅 capability 打分时填，否则 null。可选扩展字段：correct/output（判题结果/输出，null=未判定）、latency_kind/latency_measured/latency_ms/ttft_ms/itl_ms（延迟口径标记；itl_ms = token 间时延，T9）、is_cloud（路由到云）、is_composite（MoA 复合等无单一设备的步）。device_id/model_id 默认必须是 ^d[0-9]+$/^m[0-9]+$；仅当 is_cloud=true 时两者可为 null，仅当 is_composite=true 时 device_id 可为 null（model_id 仍须 ^m[0-9]+$），见 allOf 约束。新增可选扩展（均不新增 required）：signals 对象（路由信号中间量 logprobs/confidence/entropy/hidden/embedding/quality）与 decision/rank/abstained/defer（非 pick-one 输出规范化，语义见 adapters/contract.py 硬约束 6，T2）；energy_j/deployment_id/state_snapshot（真机能耗 + 部署 + 热/电量/负载/网络快照，T9/T10）；quant_id（部署量化档，T9）。",
+  "description": "每行 = 一次 agent LLM 调用的题面(messages) + 观测(device/model/scheduledOn/seconds/t0)。seconds = 单次调用端到端延迟（原始记录，时间轴与聚合都从它派生）。target_model_id 仅 capability 打分时填，否则 null。可选扩展字段：correct/output（判题结果/输出，null=未判定）、latency_kind/latency_measured/latency_ms/ttft_ms/itl_ms（延迟口径标记；itl_ms = token 间时延，T9）、is_cloud（路由到云）、is_composite（MoA 复合等无单一设备的步）。device_id/model_id 默认必须是 ^d[0-9]+$/^m[0-9]+$；仅当 is_cloud=true 时两者可为 null，仅当 is_composite=true 时 device_id 可为 null（model_id 仍须 ^m[0-9]+$），见 allOf 约束。新增可选扩展（均不新增 required）：signals 对象（路由信号中间量 logprobs/confidence/entropy/hidden/embedding/quality）与 decision/rank/abstained/defer（非 pick-one 输出规范化，语义见 adapters/contract.py 硬约束 6，T2）；energy_j/deployment_id/state_snapshot（真机能耗 + 部署 + 热/电量/负载/网络快照，T9/T10）；quant_id（部署量化档，T9）；served_model/capture_tag（真实服务模型名 + 采集口径标记，T11 真机采集，local_unconfigured 表示本地未注册模型、仅作管线验证证据）。",
   "type": "object",
   "required": [
     "id", "benchmark", "instance_id", "scenario_id",
@@ -51,6 +51,14 @@
       "description": "本步「选中模型」折算后的抽象 id（云步无 model_id 时按强档折算，如 cloud→m0；answer_table join 回填，供成本轴/ CostSave 用）。"
     },
     "output": {"anyOf": [{"type": "string"}, {"type": "null"}]},
+    "served_model": {
+      "anyOf": [{"type": "string", "minLength": 1}, {"type": "null"}],
+      "description": "本步实际服务的模型名（如 qwen3:0.6b）。capture_tag=local_unconfigured 时用于区分抽象 model_id 与真实服务模型；null/缺失=不适用（config 模型）。"
+    },
+    "capture_tag": {
+      "anyOf": [{"type": "string", "minLength": 1}, {"type": "null"}],
+      "description": "采集口径标记。local_unconfigured=本地未在 models.json 注册的真实模型（只作采集管线真机验证证据，不代表 config 抽象档，不进入质量-成本-延迟闭环打分）。"
+    },
     "latency_kind": {"type": "string", "enum": ["model_ms", "wall_s", "ttft_ms"]},
     "latency_measured": {"type": "boolean"},
     "latency_ms": {"type": "number", "minimum": 0},
