@@ -23,6 +23,7 @@ from __future__ import annotations
 import argparse
 import json
 import pathlib
+import re
 import subprocess
 import sys
 import time
@@ -95,6 +96,21 @@ def integrate_energy_j(power_samples_w: list[float], dt_s: float) -> float:
     total = (power_samples_w[0] + power_samples_w[-1]) / 2.0
     total += sum(power_samples_w[1:-1])
     return float(total * dt_s)
+
+
+def parse_powermetrics_power_mw(text: str) -> float | None:
+    """解析 macOS ``powermetrics`` 输出的整机功耗（mW）。
+
+    匹配 ``Combined Power (CPU + GPU + ANE): 1234 mW`` 这类行；找不到返回 None（不编造）。
+    只认 ``Combined Power``（Apple Silicon 整机功耗口径），不把 CPU/GPU 单列功率误当整机。
+    """
+    for line in text.splitlines():
+        if "Combined Power" not in line:
+            continue
+        m = re.search(r"([0-9.]+)\s*mW", line)
+        if m:
+            return float(m.group(1))
+    return None
 
 
 @dataclass(frozen=True)
@@ -244,12 +260,46 @@ class NvidiaSmiBackend:
         return StateSnapshot(thermal_headroom=None, load=load)
 
 
-def _backend_for(kind: str) -> PowerBackend:
+class MacPowermetricsBackend:
+    """macOS ``powermetrics`` 后端（Apple Silicon 整机功耗，CPU+GPU+ANE 合并口径）。
+
+    ⚠️ ``powermetrics`` 必须 root 运行（否则报 ``powermetrics must be invoked as the
+    superuser``）。无 sudo 时 ``sample_w()`` 返回 None（不编造数值）；需先在真机配置免密 sudo：
+    ``<user> ALL=(ALL) NOPASSWD: /usr/bin/powermetrics``，再以 ``--backend powermetrics
+    --sudo`` 运行。Mac mini 为台式机、无电池（``pmset -g batt`` 恒为 AC Power），故
+    ``battery_pct`` 恒 None；「不插电」对台式机退化为「不充电」——能耗即整机功耗积分。
+    """
+
+    def __init__(self, sudo: bool = False):
+        self.sudo = sudo
+
+    def sample_w(self) -> float | None:
+        cmd = (["sudo", "-n", "powermetrics"] if self.sudo else ["powermetrics"])
+        cmd += ["-i", "1000", "-n", "1", "--samplers", "cpu_power,gpu_power,ane_power"]
+        out = _run(cmd, timeout_s=15)
+        if out is None:
+            return None
+        mw = parse_powermetrics_power_mw(out)
+        return (mw / 1000.0) if mw is not None else None
+
+    def snapshot(self) -> StateSnapshot:
+        load = None
+        out = _run(["sysctl", "-n", "vm.loadavg"])
+        if out:
+            m = re.search(r"\{\s*([0-9.]+)", out)  # 取 1 分钟负载均值
+            if m:
+                load = float(m.group(1))
+        # thermal_headroom/battery_pct 在台式机（无电池）+ 无 root 时不可得 → null（如实）。
+        return StateSnapshot(thermal_headroom=None, battery_pct=None, load=load)
+
+
+def _backend_for(kind: str, sudo: bool = False) -> PowerBackend:
     return {
         "null": NullPowerBackend(),
         "power_supply": LinuxPowerSupplyBackend(),
         "rapl": RAPLBackend(),
         "nvidia_smi": NvidiaSmiBackend(),
+        "powermetrics": MacPowermetricsBackend(sudo=sudo),
     }[kind]
 
 
@@ -341,8 +391,9 @@ def sample_batch(
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="真机能耗采集（不插电）+ 热/电量/负载快照（T10）")
-    parser.add_argument("--backend", choices=["null", "power_supply", "rapl", "nvidia_smi"],
+    parser.add_argument("--backend", choices=["null", "power_supply", "rapl", "nvidia_smi", "powermetrics"],
                         default="null", help="功率/状态后端（无真机时用 null，不产数值）")
+    parser.add_argument("--sudo", action="store_true", help="powermetrics 后端用 `sudo -n powermetrics`（需真机已配免密 sudo）")
     parser.add_argument("--steps", default=None, help="步骤清单 JSONL（每行含 device/model/deployment/instance/step_index/tokens_out/wall_s）")
     parser.add_argument("--out", default="-", help="输出能耗采样记录 JSONL（默认 stdout）")
     parser.add_argument("--max-steps", type=int, default=SAMPLING_BUDGET.max_steps)
@@ -352,7 +403,7 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
 
     budget = replace(SAMPLING_BUDGET, max_steps=args.max_steps, max_tokens=args.max_tokens, max_wall_s=args.max_wall_s)
-    backend = _backend_for(args.backend)
+    backend = _backend_for(args.backend, sudo=args.sudo)
 
     def _steps() -> Iterator[dict]:
         if args.steps is None:
