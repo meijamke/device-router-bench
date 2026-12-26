@@ -1,0 +1,1422 @@
+{
+  "meta": {
+    "issue": "#67",
+    "title": "P0-4 统计纪律落地：bootstrap CI + McNemar + seed 多跑 / 逐数据集",
+    "split": "test",
+    "n_prefix": 71,
+    "seeds": [
+      0,
+      1,
+      2,
+      3,
+      4
+    ],
+    "n_boot": 2000,
+    "boot_seed": 0,
+    "alpha": 0.05,
+    "mcnemar_method": "exact binomial (two-sided)",
+    "multiple_comparison": "Holm-Bonferroni (per-unit McNemar family)",
+    "disclaimer": "routeability 门禁 not-routeable → 仅诊断描述，不声称 leaderboard/显著优于；n=71 小样本、CI 宽、p 值如实标注"
+  },
+  "routeability": {
+    "headroom": 0.042254,
+    "headroom_ci95": [
+      0.0,
+      0.098592
+    ],
+    "single_best_acc": 0.929577,
+    "oracle_acc": 0.971831,
+    "beta": 0.028169,
+    "verdict": "not-routeable",
+    "n_prefixes": 71,
+    "single_best_column": "m0@fp16"
+  },
+  "units": {
+    "per-step": {
+      "n_prefixes": 71,
+      "dataset_counts": {
+        "mtrag": 39,
+        "qmsum": 32
+      },
+      "algorithms": [
+        {
+          "key": "hera",
+          "accuracy": 0.732394,
+          "accuracy_ci95": [
+            0.633803,
+            0.830986
+          ],
+          "rowpass": 0.732394,
+          "trajpass": 0.732394,
+          "n_pass": 52,
+          "n_judged": 71,
+          "by_dataset": {
+            "mtrag": {
+              "accuracy": 0.794872,
+              "ci95": [
+                0.666667,
+                0.923077
+              ],
+              "n_pass": 31,
+              "n_judged": 39
+            },
+            "qmsum": {
+              "accuracy": 0.65625,
+              "ci95": [
+                0.5,
+                0.8125
+              ],
+              "n_pass": 21,
+              "n_judged": 32
+            }
+          },
+          "note": "RowPass=TrajPass=accuracy（本仓库单步/prefix 结构下同值；TrajPass 无多步轨迹时退化为 RowPass）",
+          "seed_stability": {
+            "seeds": [
+              0,
+              1,
+              2,
+              3,
+              4
+            ],
+            "accuracy_per_seed": [
+              0.732394,
+              0.746479,
+              0.732394,
+              0.746479,
+              0.690141
+            ],
+            "mean": 0.729577,
+            "std": 0.0207
+          }
+        },
+        {
+          "key": "agentrouter",
+          "accuracy": 0.732394,
+          "accuracy_ci95": [
+            0.633803,
+            0.830986
+          ],
+          "rowpass": 0.732394,
+          "trajpass": 0.732394,
+          "n_pass": 52,
+          "n_judged": 71,
+          "by_dataset": {
+            "mtrag": {
+              "accuracy": 0.769231,
+              "ci95": [
+                0.641026,
+                0.897436
+              ],
+              "n_pass": 30,
+              "n_judged": 39
+            },
+            "qmsum": {
+              "accuracy": 0.6875,
+              "ci95": [
+                0.53125,
+                0.84375
+              ],
+              "n_pass": 22,
+              "n_judged": 32
+            }
+          },
+          "note": "RowPass=TrajPass=accuracy（本仓库单步/prefix 结构下同值；TrajPass 无多步轨迹时退化为 RowPass）",
+          "seed_stability": {
+            "seeds": [
+              0,
+              1,
+              2,
+              3,
+              4
+            ],
+            "accuracy_per_seed": [
+              0.732394,
+              0.690141,
+              0.647887,
+              0.605634,
+              0.633803
+            ],
+            "mean": 0.661972,
+            "std": 0.044539
+          }
+        },
+        {
+          "key": "edgerouter",
+          "accuracy": 0.929577,
+          "accuracy_ci95": [
+            0.859155,
+            0.985915
+          ],
+          "rowpass": 0.929577,
+          "trajpass": 0.929577,
+          "n_pass": 66,
+          "n_judged": 71,
+          "by_dataset": {
+            "mtrag": {
+              "accuracy": 1.0,
+              "ci95": [
+                1.0,
+                1.0
+              ],
+              "n_pass": 39,
+              "n_judged": 39
+            },
+            "qmsum": {
+              "accuracy": 0.84375,
+              "ci95": [
+                0.71875,
+                0.96875
+              ],
+              "n_pass": 27,
+              "n_judged": 32
+            }
+          },
+          "note": "RowPass=TrajPass=accuracy（本仓库单步/prefix 结构下同值；TrajPass 无多步轨迹时退化为 RowPass）",
+          "seed_stability": {
+            "seeds": [
+              0,
+              1,
+              2,
+              3,
+              4
+            ],
+            "accuracy_per_seed": [
+              0.929577,
+              0.929577,
+              0.929577,
+              0.929577,
+              0.929577
+            ],
+            "mean": 0.929577,
+            "std": 0.0
+          }
+        },
+        {
+          "key": "babr",
+          "accuracy": 0.770833,
+          "accuracy_ci95": [
+            0.645833,
+            0.886364
+          ],
+          "rowpass": 0.770833,
+          "trajpass": 0.770833,
+          "n_pass": 37,
+          "n_judged": 48,
+          "by_dataset": {
+            "mtrag": {
+              "accuracy": 0.884615,
+              "ci95": [
+                0.740741,
+                1.0
+              ],
+              "n_pass": 23,
+              "n_judged": 26
+            },
+            "qmsum": {
+              "accuracy": 0.636364,
+              "ci95": [
+                0.428571,
+                0.826087
+              ],
+              "n_pass": 14,
+              "n_judged": 22
+            }
+          },
+          "note": "RowPass=TrajPass=accuracy（本仓库单步/prefix 结构下同值；TrajPass 无多步轨迹时退化为 RowPass）",
+          "seed_stability": {
+            "seeds": [
+              0,
+              1,
+              2,
+              3,
+              4
+            ],
+            "accuracy_per_seed": [
+              0.770833,
+              0.592593,
+              0.755102,
+              0.6,
+              0.75
+            ],
+            "mean": 0.693706,
+            "std": 0.079865
+          }
+        }
+      ],
+      "pairs": [
+        {
+          "a": "hera",
+          "b": "agentrouter",
+          "kind": "algorithm",
+          "n_paired": 71,
+          "discordant_a_only": 11,
+          "discordant_b_only": 11,
+          "p": 1.0,
+          "p_holm": 1.0,
+          "significant": false
+        },
+        {
+          "a": "hera",
+          "b": "edgerouter",
+          "kind": "algorithm",
+          "n_paired": 71,
+          "discordant_a_only": 1,
+          "discordant_b_only": 15,
+          "p": 0.000519,
+          "p_holm": 0.008304,
+          "significant": true
+        },
+        {
+          "a": "hera",
+          "b": "babr",
+          "kind": "algorithm",
+          "n_paired": 48,
+          "discordant_a_only": 8,
+          "discordant_b_only": 5,
+          "p": 0.581055,
+          "p_holm": 1.0,
+          "significant": false
+        },
+        {
+          "a": "hera",
+          "b": "SBS",
+          "kind": "baseline",
+          "n_paired": 71,
+          "discordant_a_only": 1,
+          "discordant_b_only": 15,
+          "p": 0.000519,
+          "p_holm": 0.008304,
+          "significant": true
+        },
+        {
+          "a": "hera",
+          "b": "always-cloud",
+          "kind": "baseline",
+          "n_paired": 71,
+          "discordant_a_only": 1,
+          "discordant_b_only": 15,
+          "p": 0.000519,
+          "p_holm": 0.008304,
+          "significant": true
+        },
+        {
+          "a": "hera",
+          "b": "always-edge",
+          "kind": "baseline",
+          "n_paired": 71,
+          "discordant_a_only": 18,
+          "discordant_b_only": 0,
+          "p": 8e-06,
+          "p_holm": 0.000168,
+          "significant": true
+        },
+        {
+          "a": "hera",
+          "b": "Oracle",
+          "kind": "baseline",
+          "n_paired": 71,
+          "discordant_a_only": 0,
+          "discordant_b_only": 17,
+          "p": 1.5e-05,
+          "p_holm": 0.0003,
+          "significant": true
+        },
+        {
+          "a": "hera",
+          "b": "Random",
+          "kind": "baseline-random",
+          "n_paired": 71,
+          "mean_diff": 0.056338,
+          "ci95": [
+            -0.037559,
+            0.150235
+          ]
+        },
+        {
+          "a": "agentrouter",
+          "b": "edgerouter",
+          "kind": "algorithm",
+          "n_paired": 71,
+          "discordant_a_only": 2,
+          "discordant_b_only": 16,
+          "p": 0.001312,
+          "p_holm": 0.017056,
+          "significant": true
+        },
+        {
+          "a": "agentrouter",
+          "b": "babr",
+          "kind": "algorithm",
+          "n_paired": 48,
+          "discordant_a_only": 8,
+          "discordant_b_only": 9,
+          "p": 1.0,
+          "p_holm": 1.0,
+          "significant": false
+        },
+        {
+          "a": "agentrouter",
+          "b": "SBS",
+          "kind": "baseline",
+          "n_paired": 71,
+          "discordant_a_only": 2,
+          "discordant_b_only": 16,
+          "p": 0.001312,
+          "p_holm": 0.017056,
+          "significant": true
+        },
+        {
+          "a": "agentrouter",
+          "b": "always-cloud",
+          "kind": "baseline",
+          "n_paired": 71,
+          "discordant_a_only": 2,
+          "discordant_b_only": 16,
+          "p": 0.001312,
+          "p_holm": 0.017056,
+          "significant": true
+        },
+        {
+          "a": "agentrouter",
+          "b": "always-edge",
+          "kind": "baseline",
+          "n_paired": 71,
+          "discordant_a_only": 21,
+          "discordant_b_only": 3,
+          "p": 0.000277,
+          "p_holm": 0.00495,
+          "significant": true
+        },
+        {
+          "a": "agentrouter",
+          "b": "Oracle",
+          "kind": "baseline",
+          "n_paired": 71,
+          "discordant_a_only": 0,
+          "discordant_b_only": 17,
+          "p": 1.5e-05,
+          "p_holm": 0.0003,
+          "significant": true
+        },
+        {
+          "a": "agentrouter",
+          "b": "Random",
+          "kind": "baseline-random",
+          "n_paired": 71,
+          "mean_diff": 0.056338,
+          "ci95": [
+            -0.028169,
+            0.150235
+          ]
+        },
+        {
+          "a": "edgerouter",
+          "b": "babr",
+          "kind": "algorithm",
+          "n_paired": 48,
+          "discordant_a_only": 9,
+          "discordant_b_only": 1,
+          "p": 0.021484,
+          "p_holm": 0.193356,
+          "significant": false
+        },
+        {
+          "a": "edgerouter",
+          "b": "SBS",
+          "kind": "baseline",
+          "n_paired": 71,
+          "discordant_a_only": 0,
+          "discordant_b_only": 0,
+          "p": 1.0,
+          "p_holm": 1.0,
+          "significant": false
+        },
+        {
+          "a": "edgerouter",
+          "b": "always-cloud",
+          "kind": "baseline",
+          "n_paired": 71,
+          "discordant_a_only": 0,
+          "discordant_b_only": 0,
+          "p": 1.0,
+          "p_holm": 1.0,
+          "significant": false
+        },
+        {
+          "a": "edgerouter",
+          "b": "always-edge",
+          "kind": "baseline",
+          "n_paired": 71,
+          "discordant_a_only": 33,
+          "discordant_b_only": 1,
+          "p": 0.0,
+          "p_holm": 0.0,
+          "significant": true
+        },
+        {
+          "a": "edgerouter",
+          "b": "Oracle",
+          "kind": "baseline",
+          "n_paired": 71,
+          "discordant_a_only": 0,
+          "discordant_b_only": 3,
+          "p": 0.25,
+          "p_holm": 1.0,
+          "significant": false
+        },
+        {
+          "a": "edgerouter",
+          "b": "Random",
+          "kind": "baseline-random",
+          "n_paired": 71,
+          "mean_diff": 0.253521,
+          "ci95": [
+            0.192488,
+            0.314554
+          ]
+        },
+        {
+          "a": "babr",
+          "b": "SBS",
+          "kind": "baseline",
+          "n_paired": 48,
+          "discordant_a_only": 1,
+          "discordant_b_only": 9,
+          "p": 0.021484,
+          "p_holm": 0.193356,
+          "significant": false
+        },
+        {
+          "a": "babr",
+          "b": "always-cloud",
+          "kind": "baseline",
+          "n_paired": 48,
+          "discordant_a_only": 1,
+          "discordant_b_only": 9,
+          "p": 0.021484,
+          "p_holm": 0.193356,
+          "significant": false
+        },
+        {
+          "a": "babr",
+          "b": "always-edge",
+          "kind": "baseline",
+          "n_paired": 48,
+          "discordant_a_only": 16,
+          "discordant_b_only": 1,
+          "p": 0.000275,
+          "p_holm": 0.00495,
+          "significant": true
+        },
+        {
+          "a": "babr",
+          "b": "Oracle",
+          "kind": "baseline",
+          "n_paired": 48,
+          "discordant_a_only": 0,
+          "discordant_b_only": 10,
+          "p": 0.001953,
+          "p_holm": 0.01953,
+          "significant": true
+        },
+        {
+          "a": "babr",
+          "b": "Random",
+          "kind": "baseline-random",
+          "n_paired": 48,
+          "mean_diff": 0.097222,
+          "ci95": [
+            0.0,
+            0.194444
+          ]
+        }
+      ],
+      "baselines": {
+        "SBS": {
+          "mean": 0.929577,
+          "ci95": [
+            0.859155,
+            0.985915
+          ],
+          "n_pass": 66,
+          "n_judged": 71,
+          "kind": "0/1"
+        },
+        "Random": {
+          "mean": 0.676056,
+          "ci95": [
+            0.615023,
+            0.737089
+          ],
+          "kind": "expected-accuracy"
+        },
+        "always-cloud": {
+          "mean": 0.929577,
+          "ci95": [
+            0.859155,
+            0.985915
+          ],
+          "n_pass": 66,
+          "n_judged": 71,
+          "kind": "0/1"
+        },
+        "always-edge": {
+          "mean": 0.478873,
+          "ci95": [
+            0.366197,
+            0.605634
+          ],
+          "n_pass": 34,
+          "n_judged": 71,
+          "kind": "0/1"
+        },
+        "Oracle": {
+          "mean": 0.971831,
+          "ci95": [
+            0.929577,
+            1.0
+          ],
+          "n_pass": 69,
+          "n_judged": 71,
+          "kind": "0/1"
+        }
+      }
+    },
+    "per-query": {
+      "n_prefixes": 71,
+      "dataset_counts": {
+        "mtrag": 39,
+        "qmsum": 32
+      },
+      "algorithms": [
+        {
+          "key": "hybrid-llm",
+          "accuracy": 0.676056,
+          "accuracy_ci95": [
+            0.56338,
+            0.788732
+          ],
+          "rowpass": 0.676056,
+          "trajpass": 0.676056,
+          "n_pass": 48,
+          "n_judged": 71,
+          "by_dataset": {
+            "mtrag": {
+              "accuracy": 0.74359,
+              "ci95": [
+                0.589744,
+                0.871795
+              ],
+              "n_pass": 29,
+              "n_judged": 39
+            },
+            "qmsum": {
+              "accuracy": 0.59375,
+              "ci95": [
+                0.40625,
+                0.75
+              ],
+              "n_pass": 19,
+              "n_judged": 32
+            }
+          },
+          "note": "RowPass=TrajPass=accuracy（本仓库单步/prefix 结构下同值；TrajPass 无多步轨迹时退化为 RowPass）",
+          "seed_stability": {
+            "seeds": [
+              0,
+              1,
+              2,
+              3,
+              4
+            ],
+            "accuracy_per_seed": [
+              0.676056,
+              0.661972,
+              0.676056,
+              0.661972,
+              0.71831
+            ],
+            "mean": 0.678873,
+            "std": 0.0207
+          }
+        },
+        {
+          "key": "self-ref",
+          "accuracy": 0.695652,
+          "accuracy_ci95": [
+            0.565217,
+            0.822222
+          ],
+          "rowpass": 0.695652,
+          "trajpass": 0.695652,
+          "n_pass": 32,
+          "n_judged": 46,
+          "by_dataset": {
+            "mtrag": {
+              "accuracy": 0.73913,
+              "ci95": [
+                0.55,
+                0.909091
+              ],
+              "n_pass": 17,
+              "n_judged": 23
+            },
+            "qmsum": {
+              "accuracy": 0.652174,
+              "ci95": [
+                0.44,
+                0.833333
+              ],
+              "n_pass": 15,
+              "n_judged": 23
+            }
+          },
+          "note": "RowPass=TrajPass=accuracy（本仓库单步/prefix 结构下同值；TrajPass 无多步轨迹时退化为 RowPass）",
+          "seed_stability": {
+            "seeds": [
+              0,
+              1,
+              2,
+              3,
+              4
+            ],
+            "accuracy_per_seed": [
+              0.695652,
+              0.75,
+              0.6875,
+              0.634146,
+              0.666667
+            ],
+            "mean": 0.686793,
+            "std": 0.038081
+          }
+        },
+        {
+          "key": "consroute",
+          "accuracy": 0.732394,
+          "accuracy_ci95": [
+            0.633803,
+            0.830986
+          ],
+          "rowpass": 0.732394,
+          "trajpass": 0.732394,
+          "n_pass": 52,
+          "n_judged": 71,
+          "by_dataset": {
+            "mtrag": {
+              "accuracy": 0.769231,
+              "ci95": [
+                0.641026,
+                0.897436
+              ],
+              "n_pass": 30,
+              "n_judged": 39
+            },
+            "qmsum": {
+              "accuracy": 0.6875,
+              "ci95": [
+                0.53125,
+                0.84375
+              ],
+              "n_pass": 22,
+              "n_judged": 32
+            }
+          },
+          "note": "RowPass=TrajPass=accuracy（本仓库单步/prefix 结构下同值；TrajPass 无多步轨迹时退化为 RowPass）",
+          "seed_stability": {
+            "seeds": [
+              0,
+              1,
+              2,
+              3,
+              4
+            ],
+            "accuracy_per_seed": [
+              0.732394,
+              0.690141,
+              0.647887,
+              0.605634,
+              0.633803
+            ],
+            "mean": 0.661972,
+            "std": 0.044539
+          }
+        },
+        {
+          "key": "hybridinfer",
+          "accuracy": 0.732394,
+          "accuracy_ci95": [
+            0.633803,
+            0.830986
+          ],
+          "rowpass": 0.732394,
+          "trajpass": 0.732394,
+          "n_pass": 52,
+          "n_judged": 71,
+          "by_dataset": {
+            "mtrag": {
+              "accuracy": 0.769231,
+              "ci95": [
+                0.641026,
+                0.897436
+              ],
+              "n_pass": 30,
+              "n_judged": 39
+            },
+            "qmsum": {
+              "accuracy": 0.6875,
+              "ci95": [
+                0.53125,
+                0.84375
+              ],
+              "n_pass": 22,
+              "n_judged": 32
+            }
+          },
+          "note": "RowPass=TrajPass=accuracy（本仓库单步/prefix 结构下同值；TrajPass 无多步轨迹时退化为 RowPass）",
+          "seed_stability": {
+            "seeds": [
+              0,
+              1,
+              2,
+              3,
+              4
+            ],
+            "accuracy_per_seed": [
+              0.732394,
+              0.690141,
+              0.647887,
+              0.605634,
+              0.633803
+            ],
+            "mean": 0.661972,
+            "std": 0.044539
+          }
+        }
+      ],
+      "pairs": [
+        {
+          "a": "hybrid-llm",
+          "b": "self-ref",
+          "kind": "algorithm",
+          "n_paired": 46,
+          "discordant_a_only": 4,
+          "discordant_b_only": 4,
+          "p": 1.0,
+          "p_holm": 1.0,
+          "significant": false
+        },
+        {
+          "a": "hybrid-llm",
+          "b": "consroute",
+          "kind": "algorithm",
+          "n_paired": 71,
+          "discordant_a_only": 8,
+          "discordant_b_only": 12,
+          "p": 0.503445,
+          "p_holm": 1.0,
+          "significant": false
+        },
+        {
+          "a": "hybrid-llm",
+          "b": "hybridinfer",
+          "kind": "algorithm",
+          "n_paired": 71,
+          "discordant_a_only": 8,
+          "discordant_b_only": 12,
+          "p": 0.503445,
+          "p_holm": 1.0,
+          "significant": false
+        },
+        {
+          "a": "hybrid-llm",
+          "b": "SBS",
+          "kind": "baseline",
+          "n_paired": 71,
+          "discordant_a_only": 0,
+          "discordant_b_only": 18,
+          "p": 8e-06,
+          "p_holm": 0.000168,
+          "significant": true
+        },
+        {
+          "a": "hybrid-llm",
+          "b": "always-cloud",
+          "kind": "baseline",
+          "n_paired": 71,
+          "discordant_a_only": 0,
+          "discordant_b_only": 18,
+          "p": 8e-06,
+          "p_holm": 0.000168,
+          "significant": true
+        },
+        {
+          "a": "hybrid-llm",
+          "b": "always-edge",
+          "kind": "baseline",
+          "n_paired": 71,
+          "discordant_a_only": 15,
+          "discordant_b_only": 1,
+          "p": 0.000519,
+          "p_holm": 0.00732,
+          "significant": true
+        },
+        {
+          "a": "hybrid-llm",
+          "b": "Oracle",
+          "kind": "baseline",
+          "n_paired": 71,
+          "discordant_a_only": 0,
+          "discordant_b_only": 21,
+          "p": 1e-06,
+          "p_holm": 2.2e-05,
+          "significant": true
+        },
+        {
+          "a": "hybrid-llm",
+          "b": "Random",
+          "kind": "baseline-random",
+          "n_paired": 71,
+          "mean_diff": 0.0,
+          "ci95": [
+            -0.093897,
+            0.089202
+          ]
+        },
+        {
+          "a": "self-ref",
+          "b": "consroute",
+          "kind": "algorithm",
+          "n_paired": 46,
+          "discordant_a_only": 6,
+          "discordant_b_only": 1,
+          "p": 0.125,
+          "p_holm": 0.75,
+          "significant": false
+        },
+        {
+          "a": "self-ref",
+          "b": "hybridinfer",
+          "kind": "algorithm",
+          "n_paired": 46,
+          "discordant_a_only": 6,
+          "discordant_b_only": 1,
+          "p": 0.125,
+          "p_holm": 0.75,
+          "significant": false
+        },
+        {
+          "a": "self-ref",
+          "b": "SBS",
+          "kind": "baseline",
+          "n_paired": 46,
+          "discordant_a_only": 1,
+          "discordant_b_only": 10,
+          "p": 0.011719,
+          "p_holm": 0.093752,
+          "significant": false
+        },
+        {
+          "a": "self-ref",
+          "b": "always-cloud",
+          "kind": "baseline",
+          "n_paired": 46,
+          "discordant_a_only": 1,
+          "discordant_b_only": 10,
+          "p": 0.011719,
+          "p_holm": 0.093752,
+          "significant": false
+        },
+        {
+          "a": "self-ref",
+          "b": "always-edge",
+          "kind": "baseline",
+          "n_paired": 46,
+          "discordant_a_only": 9,
+          "discordant_b_only": 0,
+          "p": 0.003906,
+          "p_holm": 0.035154,
+          "significant": true
+        },
+        {
+          "a": "self-ref",
+          "b": "Oracle",
+          "kind": "baseline",
+          "n_paired": 46,
+          "discordant_a_only": 0,
+          "discordant_b_only": 12,
+          "p": 0.000488,
+          "p_holm": 0.00732,
+          "significant": true
+        },
+        {
+          "a": "self-ref",
+          "b": "Random",
+          "kind": "baseline-random",
+          "n_paired": 46,
+          "mean_diff": 0.021739,
+          "ci95": [
+            -0.094203,
+            0.130435
+          ]
+        },
+        {
+          "a": "consroute",
+          "b": "hybridinfer",
+          "kind": "algorithm",
+          "n_paired": 71,
+          "discordant_a_only": 0,
+          "discordant_b_only": 0,
+          "p": 1.0,
+          "p_holm": 1.0,
+          "significant": false
+        },
+        {
+          "a": "consroute",
+          "b": "SBS",
+          "kind": "baseline",
+          "n_paired": 71,
+          "discordant_a_only": 2,
+          "discordant_b_only": 16,
+          "p": 0.001312,
+          "p_holm": 0.017056,
+          "significant": true
+        },
+        {
+          "a": "consroute",
+          "b": "always-cloud",
+          "kind": "baseline",
+          "n_paired": 71,
+          "discordant_a_only": 2,
+          "discordant_b_only": 16,
+          "p": 0.001312,
+          "p_holm": 0.017056,
+          "significant": true
+        },
+        {
+          "a": "consroute",
+          "b": "always-edge",
+          "kind": "baseline",
+          "n_paired": 71,
+          "discordant_a_only": 21,
+          "discordant_b_only": 3,
+          "p": 0.000277,
+          "p_holm": 0.004709,
+          "significant": true
+        },
+        {
+          "a": "consroute",
+          "b": "Oracle",
+          "kind": "baseline",
+          "n_paired": 71,
+          "discordant_a_only": 0,
+          "discordant_b_only": 17,
+          "p": 1.5e-05,
+          "p_holm": 0.000285,
+          "significant": true
+        },
+        {
+          "a": "consroute",
+          "b": "Random",
+          "kind": "baseline-random",
+          "n_paired": 71,
+          "mean_diff": 0.056338,
+          "ci95": [
+            -0.028169,
+            0.150235
+          ]
+        },
+        {
+          "a": "hybridinfer",
+          "b": "SBS",
+          "kind": "baseline",
+          "n_paired": 71,
+          "discordant_a_only": 2,
+          "discordant_b_only": 16,
+          "p": 0.001312,
+          "p_holm": 0.017056,
+          "significant": true
+        },
+        {
+          "a": "hybridinfer",
+          "b": "always-cloud",
+          "kind": "baseline",
+          "n_paired": 71,
+          "discordant_a_only": 2,
+          "discordant_b_only": 16,
+          "p": 0.001312,
+          "p_holm": 0.017056,
+          "significant": true
+        },
+        {
+          "a": "hybridinfer",
+          "b": "always-edge",
+          "kind": "baseline",
+          "n_paired": 71,
+          "discordant_a_only": 21,
+          "discordant_b_only": 3,
+          "p": 0.000277,
+          "p_holm": 0.004709,
+          "significant": true
+        },
+        {
+          "a": "hybridinfer",
+          "b": "Oracle",
+          "kind": "baseline",
+          "n_paired": 71,
+          "discordant_a_only": 0,
+          "discordant_b_only": 17,
+          "p": 1.5e-05,
+          "p_holm": 0.000285,
+          "significant": true
+        },
+        {
+          "a": "hybridinfer",
+          "b": "Random",
+          "kind": "baseline-random",
+          "n_paired": 71,
+          "mean_diff": 0.056338,
+          "ci95": [
+            -0.028169,
+            0.150235
+          ]
+        }
+      ],
+      "baselines": {
+        "SBS": {
+          "mean": 0.929577,
+          "ci95": [
+            0.859155,
+            0.985915
+          ],
+          "n_pass": 66,
+          "n_judged": 71,
+          "kind": "0/1"
+        },
+        "Random": {
+          "mean": 0.676056,
+          "ci95": [
+            0.615023,
+            0.737089
+          ],
+          "kind": "expected-accuracy"
+        },
+        "always-cloud": {
+          "mean": 0.929577,
+          "ci95": [
+            0.859155,
+            0.985915
+          ],
+          "n_pass": 66,
+          "n_judged": 71,
+          "kind": "0/1"
+        },
+        "always-edge": {
+          "mean": 0.478873,
+          "ci95": [
+            0.366197,
+            0.605634
+          ],
+          "n_pass": 34,
+          "n_judged": 71,
+          "kind": "0/1"
+        },
+        "Oracle": {
+          "mean": 0.971831,
+          "ci95": [
+            0.929577,
+            1.0
+          ],
+          "n_pass": 69,
+          "n_judged": 71,
+          "kind": "0/1"
+        }
+      }
+    },
+    "per-subtask": {
+      "n_prefixes": 71,
+      "dataset_counts": {
+        "mtrag": 39,
+        "qmsum": 32
+      },
+      "algorithms": [
+        {
+          "key": "rsi-router",
+          "accuracy": 0.676056,
+          "accuracy_ci95": [
+            0.56338,
+            0.788732
+          ],
+          "rowpass": 0.676056,
+          "trajpass": 0.676056,
+          "n_pass": 48,
+          "n_judged": 71,
+          "by_dataset": {
+            "mtrag": {
+              "accuracy": 0.74359,
+              "ci95": [
+                0.589744,
+                0.871795
+              ],
+              "n_pass": 29,
+              "n_judged": 39
+            },
+            "qmsum": {
+              "accuracy": 0.59375,
+              "ci95": [
+                0.40625,
+                0.75
+              ],
+              "n_pass": 19,
+              "n_judged": 32
+            }
+          },
+          "note": "RowPass=TrajPass=accuracy（本仓库单步/prefix 结构下同值；TrajPass 无多步轨迹时退化为 RowPass）",
+          "seed_stability": {
+            "seeds": [
+              0,
+              1,
+              2,
+              3,
+              4
+            ],
+            "accuracy_per_seed": [
+              0.676056,
+              0.661972,
+              0.676056,
+              0.661972,
+              0.71831
+            ],
+            "mean": 0.678873,
+            "std": 0.0207
+          }
+        },
+        {
+          "key": "delegent",
+          "accuracy": 0.732394,
+          "accuracy_ci95": [
+            0.633803,
+            0.830986
+          ],
+          "rowpass": 0.732394,
+          "trajpass": 0.732394,
+          "n_pass": 52,
+          "n_judged": 71,
+          "by_dataset": {
+            "mtrag": {
+              "accuracy": 0.794872,
+              "ci95": [
+                0.666667,
+                0.923077
+              ],
+              "n_pass": 31,
+              "n_judged": 39
+            },
+            "qmsum": {
+              "accuracy": 0.65625,
+              "ci95": [
+                0.5,
+                0.8125
+              ],
+              "n_pass": 21,
+              "n_judged": 32
+            }
+          },
+          "note": "RowPass=TrajPass=accuracy（本仓库单步/prefix 结构下同值；TrajPass 无多步轨迹时退化为 RowPass）",
+          "seed_stability": {
+            "seeds": [
+              0,
+              1,
+              2,
+              3,
+              4
+            ],
+            "accuracy_per_seed": [
+              0.732394,
+              0.746479,
+              0.732394,
+              0.746479,
+              0.690141
+            ],
+            "mean": 0.729577,
+            "std": 0.0207
+          }
+        }
+      ],
+      "pairs": [
+        {
+          "a": "rsi-router",
+          "b": "delegent",
+          "kind": "algorithm",
+          "n_paired": 71,
+          "discordant_a_only": 15,
+          "discordant_b_only": 19,
+          "p": 0.607591,
+          "p_holm": 0.607591,
+          "significant": false
+        },
+        {
+          "a": "rsi-router",
+          "b": "SBS",
+          "kind": "baseline",
+          "n_paired": 71,
+          "discordant_a_only": 0,
+          "discordant_b_only": 18,
+          "p": 8e-06,
+          "p_holm": 6.4e-05,
+          "significant": true
+        },
+        {
+          "a": "rsi-router",
+          "b": "always-cloud",
+          "kind": "baseline",
+          "n_paired": 71,
+          "discordant_a_only": 0,
+          "discordant_b_only": 18,
+          "p": 8e-06,
+          "p_holm": 6.4e-05,
+          "significant": true
+        },
+        {
+          "a": "rsi-router",
+          "b": "always-edge",
+          "kind": "baseline",
+          "n_paired": 71,
+          "discordant_a_only": 15,
+          "discordant_b_only": 1,
+          "p": 0.000519,
+          "p_holm": 0.002076,
+          "significant": true
+        },
+        {
+          "a": "rsi-router",
+          "b": "Oracle",
+          "kind": "baseline",
+          "n_paired": 71,
+          "discordant_a_only": 0,
+          "discordant_b_only": 21,
+          "p": 1e-06,
+          "p_holm": 9e-06,
+          "significant": true
+        },
+        {
+          "a": "rsi-router",
+          "b": "Random",
+          "kind": "baseline-random",
+          "n_paired": 71,
+          "mean_diff": 0.0,
+          "ci95": [
+            -0.093897,
+            0.089202
+          ]
+        },
+        {
+          "a": "delegent",
+          "b": "SBS",
+          "kind": "baseline",
+          "n_paired": 71,
+          "discordant_a_only": 1,
+          "discordant_b_only": 15,
+          "p": 0.000519,
+          "p_holm": 0.002076,
+          "significant": true
+        },
+        {
+          "a": "delegent",
+          "b": "always-cloud",
+          "kind": "baseline",
+          "n_paired": 71,
+          "discordant_a_only": 1,
+          "discordant_b_only": 15,
+          "p": 0.000519,
+          "p_holm": 0.002076,
+          "significant": true
+        },
+        {
+          "a": "delegent",
+          "b": "always-edge",
+          "kind": "baseline",
+          "n_paired": 71,
+          "discordant_a_only": 18,
+          "discordant_b_only": 0,
+          "p": 8e-06,
+          "p_holm": 6.4e-05,
+          "significant": true
+        },
+        {
+          "a": "delegent",
+          "b": "Oracle",
+          "kind": "baseline",
+          "n_paired": 71,
+          "discordant_a_only": 0,
+          "discordant_b_only": 17,
+          "p": 1.5e-05,
+          "p_holm": 7.5e-05,
+          "significant": true
+        },
+        {
+          "a": "delegent",
+          "b": "Random",
+          "kind": "baseline-random",
+          "n_paired": 71,
+          "mean_diff": 0.056338,
+          "ci95": [
+            -0.037559,
+            0.150235
+          ]
+        }
+      ],
+      "baselines": {
+        "SBS": {
+          "mean": 0.929577,
+          "ci95": [
+            0.859155,
+            0.985915
+          ],
+          "n_pass": 66,
+          "n_judged": 71,
+          "kind": "0/1"
+        },
+        "Random": {
+          "mean": 0.676056,
+          "ci95": [
+            0.615023,
+            0.737089
+          ],
+          "kind": "expected-accuracy"
+        },
+        "always-cloud": {
+          "mean": 0.929577,
+          "ci95": [
+            0.859155,
+            0.985915
+          ],
+          "n_pass": 66,
+          "n_judged": 71,
+          "kind": "0/1"
+        },
+        "always-edge": {
+          "mean": 0.478873,
+          "ci95": [
+            0.366197,
+            0.605634
+          ],
+          "n_pass": 34,
+          "n_judged": 71,
+          "kind": "0/1"
+        },
+        "Oracle": {
+          "mean": 0.971831,
+          "ci95": [
+            0.929577,
+            1.0
+          ],
+          "n_pass": 69,
+          "n_judged": 71,
+          "kind": "0/1"
+        }
+      }
+    }
+  }
+}
