@@ -114,11 +114,13 @@
           "model_cost_mean": null,
           "net_cost_mean": null,
           "net_cost_strict_mean": null,
+          "cost_save_gross_mean": null,
           "cost_save_net_mean": null,
           "router_overhead_mean": null,
           "router_overhead_recorded": 0,
           "n_model_cost": 0,
           "n_net_cost": 0,
+          "n_cost_save_gross": 0,
           "n_cost_save_net": 0
         },
         "latency": {
@@ -135,6 +137,15 @@
         "acc_at_1_l": {
           "score": null,
           "n": 0
+        },
+        "overhead": {
+          "decision_time_ms": null,
+          "decision_tokens": null,
+          "calls": 1,
+          "status": "unknown",
+          "source": "无公开决策时延，不编造",
+          "usd": null,
+          "usd_range": null
         },
         "kind": "learned（注入规则 · 能力上限对照）"
       },
@@ -195,11 +206,13 @@
           "model_cost_mean": null,
           "net_cost_mean": null,
           "net_cost_strict_mean": null,
+          "cost_save_gross_mean": null,
           "cost_save_net_mean": null,
           "router_overhead_mean": null,
           "router_overhead_recorded": 0,
           "n_model_cost": 0,
           "n_net_cost": 0,
+          "n_cost_save_gross": 0,
           "n_cost_save_net": 0
         },
         "latency": {
@@ -217,6 +230,15 @@
           "score": null,
           "n": 0
         },
+        "overhead": {
+          "decision_time_ms": null,
+          "decision_tokens": null,
+          "calls": 1,
+          "status": "unknown",
+          "source": "无公开决策时延，不编造",
+          "usd": null,
+          "usd_range": null
+        },
         "kind": "harness（确定性角色映射 · 非 learned）"
       }
     ],
@@ -233,6 +255,7 @@
     "RowPass/路由正确率 = 真实值；routeability 门禁 headroom=0.042254 → not-routeable",
     "learned vs harness 分开描述、不硬比：RSI-Router=learned（注入规则跑能力上限对照），Delegent=harness（确定性角色映射，无路由信号可评）",
     "Delegent frontier 委派折算为强档 m0（与 RSI large 同轴），slm 委派为端侧 m1；两算法结论按范式分开叙述",
+    "router_overhead 实际记账（P0-3）：决策时间/token/调用已登记（per-subtask 组均 unknown 不编造）；折算 $ 单价未定价 → overhead $ 暂缺",
     "成本轴仍占位：云价 price_usd_per_mtok 为占位相对值、端侧 amort/wh 为 null → 帕累托暂缺（成本轴占位，非结构缺失；tokens_in/out 已回填，待真实单价回填即可折算 $）"
   ]
 }

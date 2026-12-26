@@ -103,11 +103,13 @@
           "model_cost_mean": null,
           "net_cost_mean": null,
           "net_cost_strict_mean": null,
+          "cost_save_gross_mean": null,
           "cost_save_net_mean": null,
           "router_overhead_mean": null,
           "router_overhead_recorded": 0,
           "n_model_cost": 0,
           "n_net_cost": 0,
+          "n_cost_save_gross": 0,
           "n_cost_save_net": 0,
           "defer": {
             "n_defer": 0,
@@ -128,6 +130,15 @@
         "acc_at_1_l": {
           "score": null,
           "n": 0
+        },
+        "overhead": {
+          "decision_time_ms": null,
+          "decision_tokens": null,
+          "calls": 1,
+          "status": "unknown",
+          "source": "无公开决策时延，不编造",
+          "usd": null,
+          "usd_range": null
         }
       },
       {
@@ -208,11 +219,13 @@
           "model_cost_mean": null,
           "net_cost_mean": null,
           "net_cost_strict_mean": null,
+          "cost_save_gross_mean": null,
           "cost_save_net_mean": null,
           "router_overhead_mean": null,
           "router_overhead_recorded": 0,
           "n_model_cost": 0,
           "n_net_cost": 0,
+          "n_cost_save_gross": 0,
           "n_cost_save_net": 0,
           "defer": {
             "n_defer": 0,
@@ -233,6 +246,18 @@
         "acc_at_1_l": {
           "score": null,
           "n": 0
+        },
+        "overhead": {
+          "decision_time_ms": {
+            "lo": 0.095,
+            "hi": 0.134
+          },
+          "decision_tokens": null,
+          "calls": 1,
+          "status": "public",
+          "source": "AgentRouter score 前向 0.095–0.134ms（docs/对话查漏补缺-2026-12-25.md §2.1，转引自 baseline-papers/BENCHMARKS.md §2.2）",
+          "usd": null,
+          "usd_range": null
         }
       },
       {
@@ -295,11 +320,13 @@
           "model_cost_mean": null,
           "net_cost_mean": null,
           "net_cost_strict_mean": null,
+          "cost_save_gross_mean": null,
           "cost_save_net_mean": null,
           "router_overhead_mean": null,
           "router_overhead_recorded": 0,
           "n_model_cost": 0,
           "n_net_cost": 0,
+          "n_cost_save_gross": 0,
           "n_cost_save_net": 0,
           "defer": {
             "n_defer": 0,
@@ -320,6 +347,15 @@
         "acc_at_1_l": {
           "score": null,
           "n": 0
+        },
+        "overhead": {
+          "decision_time_ms": null,
+          "decision_tokens": null,
+          "calls": 1,
+          "status": "unknown",
+          "source": "无公开决策时延，不编造（本仓 seconds 亦为占位 latency_measured=false）",
+          "usd": null,
+          "usd_range": null
         }
       },
       {
@@ -394,11 +430,13 @@
           "model_cost_mean": null,
           "net_cost_mean": null,
           "net_cost_strict_mean": null,
+          "cost_save_gross_mean": null,
           "cost_save_net_mean": null,
           "router_overhead_mean": null,
           "router_overhead_recorded": 0,
           "n_model_cost": 0,
           "n_net_cost": 0,
+          "n_cost_save_gross": 0,
           "n_cost_save_net": 0,
           "defer": {
             "n_defer": 23,
@@ -419,6 +457,15 @@
         "acc_at_1_l": {
           "score": null,
           "n": 0
+        },
+        "overhead": {
+          "decision_time_ms": null,
+          "decision_tokens": null,
+          "calls": null,
+          "status": "unknown",
+          "source": "无公开决策时延，不编造（成本口径为 A10 等值 GPU-seconds，$0.203/h，见 docs/评估12算法-缺口审视.md §2.1 ④）",
+          "usd": null,
+          "usd_range": null
         }
       }
     ],
@@ -434,6 +481,7 @@
     "质量矩阵判定覆盖：judged 213 / unjudged 0（correct 已从 AgentRouter 缓存回填，None 保留不猜）",
     "RowPass/TrajPass/路由正确率 = 真实值；routeability 门禁 headroom=0.042254 → not-routeable",
     "ranking/defer 折算已落地：AgentRouter→选中模型正确率、BABR defer→defer 成本 h（占位 0.0）",
+    "router_overhead 实际记账（P0-3）：决策时间/token/调用已登记（AgentRouter 公开 0.095–0.134ms，其余 unknown 不编造）；折算 $ 单价未定价 → overhead $ 暂缺，CostSave 先扣逻辑已落地、数值待单价回填",
     "成本轴仍占位：云价 price_usd_per_mtok 为占位相对值、端侧 amort/wh 为 null → 帕累托暂缺（成本轴占位，非结构缺失；tokens_in/out 已回填，待真实单价回填即可折算 $）"
   ]
 }

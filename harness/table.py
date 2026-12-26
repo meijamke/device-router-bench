@@ -18,7 +18,16 @@
 """
 from __future__ import annotations
 
+import pathlib
+import sys
 from typing import Any, Mapping
+
+BASE = pathlib.Path(__file__).resolve().parent
+ROOT = BASE.parent
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+import router_overhead  # noqa: E402
 
 from harness import units
 
@@ -47,18 +56,34 @@ def _quality_cell(result: Mapping[str, Any] | None) -> str:
     return f"{rp_s} / {tp_s}"
 
 
+def _overhead_cell(result: Mapping[str, Any] | None) -> str:
+    """router_overhead 单元格：决策时间(ms)/status/$（若已定价），P0-3 登记摘要。"""
+    if result is None:
+        return "缺失"
+    return router_overhead.format_overhead(result.get("overhead"))
+
+
 def _cost_cell(result: Mapping[str, Any] | None) -> str:
+    """成本单元格：模型成本 / router_overhead / net（三行/三列）+ gross→net CostSave。
+
+    两行记账（T4/P0-3）：``net = 模型成本 + router_overhead``；CostSave 先扣
+    ``router_overhead`` 再判（gross → net 的 contrast）。当前占位价 → 无法折算 $ 的
+    如实标「相对值/未定价」，不假装已定价。
+    """
     if result is None:
         return "缺失"
     c = result.get("cost") or {}
+    model = c.get("model_cost_mean")
+    oh = c.get("router_overhead_mean")
     net = c.get("net_cost_mean")
-    save = c.get("cost_save_net_mean")
+    gross_save = c.get("cost_save_gross_mean")
+    net_save = c.get("cost_save_net_mean")
     if net is None:
         return "相对值/未定价"
-    net_s = f"{net:.4g}"
-    if save is not None:
-        net_s += f"（净CostSave {save:.4g}）"
-    return net_s
+    parts = [f"模型 {_fmt(model)}", f"overhead {_fmt(oh)}", f"net {_fmt(net)}"]
+    if gross_save is not None or net_save is not None:
+        parts.append(f"CostSave {_fmt(gross_save)}→{_fmt(net_save)}")
+    return " / ".join(parts)
 
 
 def _latency_cell(result: Mapping[str, Any] | None) -> str:
@@ -103,7 +128,10 @@ def table_rows(
             "trajpass_rate": q.get("trajpass_rate"),
             "n_judged": q.get("n_judged"),
             "n_steps": res.get("n_steps") if res else None,
+            "model_cost_mean": c.get("model_cost_mean"),
             "net_cost_mean": c.get("net_cost_mean"),
+            "router_overhead": (res or {}).get("overhead"),
+            "cost_save_gross_mean": c.get("cost_save_gross_mean"),
             "cost_save_net_mean": c.get("cost_save_net_mean"),
             "mean_seconds": lat.get("mean_seconds"),
             "latency_measured_any": lat.get("latency_measured_any"),

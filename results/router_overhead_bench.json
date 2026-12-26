@@ -1,0 +1,58 @@
+{
+  "meta": {
+    "script": "benchmarks/bench_router_overhead.py",
+    "n_calls": 2000,
+    "repeat": 7,
+    "seed": 0,
+    "note": "计时对象 = 本仓结构替身决策函数 + adapter convert_step（非论文真实 score 前向）。登记表 router_overhead.json 的 status 才是权威：AgentRouter=public (0.095–0.134ms)、EdgeRouter=unknown。接入真实 score 前向后把替身换成真函数即可得 measured 数字。"
+  },
+  "measured_structural_standins": {
+    "agentrouter_ranking_score_ms": {
+      "median_ms": 0.0007922999999999999,
+      "p95_ms": 0.0008581,
+      "min_ms": 0.0007664,
+      "max_ms": 0.0009451,
+      "n_calls": 2000,
+      "repeat": 7
+    },
+    "edgerouter_pick_one_ms": {
+      "median_ms": 0.0007324,
+      "p95_ms": 0.0007335,
+      "min_ms": 0.00073145,
+      "max_ms": 0.0007338,
+      "n_calls": 2000,
+      "repeat": 7
+    },
+    "agentrouter_adapter_convert_step_ms": {
+      "median_ms": 0.00669975,
+      "p95_ms": 0.00709785,
+      "min_ms": 0.0065433,
+      "max_ms": 0.008642549999999999,
+      "n_calls": 2000,
+      "repeat": 7
+    }
+  },
+  "registry_cross_reference": {
+    "agentrouter": {
+      "decision_time_ms": {
+        "lo": 0.095,
+        "hi": 0.134
+      },
+      "decision_tokens": null,
+      "calls": 1,
+      "status": "public",
+      "source": "AgentRouter score 前向 0.095–0.134ms（docs/对话查漏补缺-2026-12-25.md §2.1，转引自 baseline-papers/BENCHMARKS.md §2.2）",
+      "usd": null,
+      "usd_range": null
+    },
+    "edgerouter": {
+      "decision_time_ms": null,
+      "decision_tokens": null,
+      "calls": 1,
+      "status": "unknown",
+      "source": "无公开决策时延，不编造（本仓 seconds 亦为占位 latency_measured=false）",
+      "usd": null,
+      "usd_range": null
+    }
+  }
+}

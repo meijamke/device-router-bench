@@ -70,6 +70,12 @@ answer_table[prefix_id][model_id] = {
 
 **未记录 = None（不假设为 0）**：调用方如实标「未记」，而不是把「没扣开销」当成「省了」。
 
+> P0-3（issue #66）落地了「实际记账」：每个路由算法的决策自身开销（决策时间 ms / token /
+> 调用次数 + status + 来源）登记在 `router_overhead.json`，折算算子与 harness 集成见
+> `docs/router_overhead-实际记账.md`。本文的 per-step ``router_overhead_usd`` 契约仍成立；
+> 当 step 行未落位时，`harness/runner.cost_metrics` 回退到登记表折算的 per-decision 开销
+> 扣进 CostSave。
+
 ### 2.2 CostSave 先扣再画前沿（验收 ②）
 
 ```
