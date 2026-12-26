@@ -13,7 +13,7 @@
       "energy_j_per_tok": null,
       "peak_mem_gb": null,
       "status": "nominal",
-      "note": "EdgeRouter/PAIR 设备A × m0；quant_id 取自 models.json m0.name(qwen3.6:35b-a3b-q4_K_M)；engine 与标称值待 T9/T10 回填"
+      "note": "EdgeRouter/PAIR 设备A × m0；quant_id 取自 models.json m0.name(qwen3.6:35b-a3b-q4_K_M)；T9 真机 warm 回填 n=6（ttft 中位 12233.73ms[6307.5–19889.9]、itl 13.937ms/tok[13.874–14.973]）；engine 待刻画、energy_j_per_tok 待 T10 回填；d1/d2 窗口内不可达保持 placeholder"
     },
     {
       "device_id": "d1",
