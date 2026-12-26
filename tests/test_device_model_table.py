@@ -68,8 +68,18 @@ def test_latency_rejects_n_below_1():
 
 
 def test_nominal_latency_returns_none_for_placeholder():
-    # 阶段 0 谱全为占位（ttft/itl = null）→ 不虚构延迟。
-    assert C.nominal_latency_ms("d0", "m0", "q4km", 10) is None
+    # 未采到的谱保持占位（ttft/itl = null）→ 不虚构延迟。d0 已真机回填，改用仍未采的 d1。
+    assert C.nominal_latency_ms("d1", "m0", "q4km", 10) is None
+
+
+def test_nominal_latency_computes_for_backfilled_d0():
+    # d0/m0/q4km 已真机回填 nominal（ttft/itl 中位数）→ Eq.1 可算出真实延迟。
+    entry = C.device_model_entry("d0", "m0", "q4km")
+    assert entry is not None and entry["status"] == "nominal"
+    n = 10
+    assert C.nominal_latency_ms("d0", "m0", "q4km", n) == pytest.approx(
+        entry["ttft_ms"] + (n - 1) * entry["itl_ms_per_tok"]
+    )
 
 
 def test_nominal_latency_computes_when_values_present(monkeypatch):
