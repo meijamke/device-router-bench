@@ -61,8 +61,15 @@ def make_row(
     correct: bool | None,
     benchmark: str,
     scheduled_on: str,
+    served_model: str | None = None,
+    capture_tag: str | None = None,
 ) -> dict:
-    """一条 (prefix, 端点) 观测 → 一条 device_bank step 行（schema-valid）。"""
+    """一条 (prefix, 端点) 观测 → 一条 device_bank step 行（schema-valid）。
+
+    ``served_model``/``capture_tag`` 是可选真机采集口径标记：当实际服务模型不是 config 里
+    该 ``model_id`` 对应的抽象档时（本地未注册模型），由调用方注入 ``served_model``（真实
+    模型名）与 ``capture_tag``（如 ``local_unconfigured``），避免把行误读成 config 抽象档。
+    """
     messages = list(prefix.messages)
     if not messages:
         messages = [{"role": "user", "content": ""}]
@@ -94,6 +101,10 @@ def make_row(
         row["latency_ms"] = seconds * 1000.0
         if result.ttft_ms is not None:
             row["ttft_ms"] = result.ttft_ms
+    if served_model is not None:
+        row["served_model"] = served_model
+    if capture_tag is not None:
+        row["capture_tag"] = capture_tag
     return row
 
 
@@ -105,6 +116,8 @@ def run_capture(
     backend: InferenceBackend,
     judge: Judge,
     scheduled_on: Callable[[EndpointTarget], str] | None = None,
+    served_models: Mapping[str, str] | None = None,
+    capture_tags: Mapping[str, str] | None = None,
     validate: bool = True,
 ) -> list[dict]:
     """前缀 × 端点矩阵采集（受预算截断），返回 schema-valid 的 device_bank step 行列表。
@@ -116,6 +129,8 @@ def run_capture(
     - ``judge``：``correct`` 判题器（``None`` 未判定原样保留）。
     - ``scheduled_on``：可选，端点 → ``scheduledOn`` 字符串；缺省用设备 ``uuid``，
       无则空串（如实，不编造 UUID）。
+    - ``served_models``：可选，抽象 ``model_id`` → 真实服务模型名（未注册模型口径）。
+    - ``capture_tags``：可选，抽象 ``model_id`` → 采集口径标记（如 ``local_unconfigured``）。
     - ``validate``：是否逐行过 ``device_schema.json``（默认 True）。
 
     ``scheduled_on`` 缺省实现零硬编码：从 ``devices.json`` 查 ``uuid``，``None`` 回退 ""。
@@ -123,6 +138,8 @@ def run_capture(
     schema = _load_schema() if validate else None
     schedule = scheduled_on or _default_scheduled_on
     endpoints = spec.iter_endpoints()
+    served_map = served_models or {}
+    tag_map = capture_tags or {}
     rows: list[dict] = []
     n_prefix = 0
     n_steps = 0
@@ -157,6 +174,8 @@ def run_capture(
                 correct=correct,
                 benchmark=spec.benchmark,
                 scheduled_on=schedule(target),
+                served_model=served_map.get(target.model_id),
+                capture_tag=tag_map.get(target.model_id),
             )
             if schema is not None:
                 jsonschema.validate(row, schema)
