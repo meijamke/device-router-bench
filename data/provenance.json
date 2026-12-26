@@ -21,8 +21,13 @@
       "kind": "step_bank",
       "role": "quality_loop",
       "quality_loop_eligible": true,
-      "status": "pending_capture",
-      "note": "T11 新采多模型 + correct 非空 + 真实延迟（latency_measured=true）。由 python -m capture 在真机后端上执行回填；当前无真机条件，不编造数值，文件待真机采集后生成。",
+      "status": "partial_capture",
+      "n_rows": 24,
+      "models": ["m1"],
+      "scenarios": ["s4"],
+      "has_correct": true,
+      "has_latency_measured": true,
+      "note": "T11 真机窗口（2026-12-26）部分真实采集：本地唯一可达真实模型 qwen3:0.6b 映射为 m1，真实推理（latency_measured=true）+ 数值抽取 judge 真判 correct（12/24）。单模型，未达成「多模型≥2」：35b 真机不可达、第二个模型 registry 拉取卡死（详见 docs/真机采集记录-2026-12-26.md）。",
       "created_by": "issue #47 (T11)"
     }
   ]

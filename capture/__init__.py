@@ -16,7 +16,14 @@
 from __future__ import annotations
 
 from capture.budget import BudgetExceeded, SamplingBudget  # noqa: F401
-from capture.backend import InferenceBackend, InferenceResult, InvokeRequest, MockBackend  # noqa: F401
+from capture.backend import (  # noqa: F401
+    InferenceBackend,
+    InferenceResult,
+    InvokeRequest,
+    MockBackend,
+    OllamaChatBackend,
+    OpenAICompatBackend,
+)
 from capture.runner import emit_bank, run_capture  # noqa: F401
 from capture.spec import CaptureSpec, EndpointTarget, endpoints_for_scenario  # noqa: F401
 
@@ -27,6 +34,8 @@ __all__ = [
     "InferenceResult",
     "InvokeRequest",
     "MockBackend",
+    "OllamaChatBackend",
+    "OpenAICompatBackend",
     "CaptureSpec",
     "EndpointTarget",
     "endpoints_for_scenario",
