@@ -1,0 +1,532 @@
+{
+  "meta": {
+    "title": "routeability 重审（P0-1, issue #64）：按 split/dataset/model pool 切片审计",
+    "source": "data/answertable/answer_table.json",
+    "run_at": "2026-12-26T07:04:28.955599+00:00",
+    "headroom_definition": "oracle_acc - single_best_acc（routeability.py）",
+    "default_threshold": 0.05,
+    "thresholds": [
+      0.03,
+      0.04,
+      0.05,
+      0.06,
+      0.07
+    ],
+    "bootstrap": {
+      "n_boot": 10000,
+      "seed": 42,
+      "ci_level": 0.95,
+      "method": "percentile",
+      "unit": "prefix"
+    },
+    "model_pool_note": "模型池切片在 test split（C1 评测集）上计算；pool 列出参与门禁的 model_id 子集。"
+  },
+  "split": [
+    {
+      "n_prefixes": 267,
+      "columns": [
+        "m0@fp16",
+        "m1@fp16",
+        "m2@fp16"
+      ],
+      "single_best_column": "m0@fp16",
+      "single_best_acc": 0.9625468164794008,
+      "oracle_acc": 0.9925093632958801,
+      "beta": 0.0074906367041198685,
+      "headroom": 0.029962546816479363,
+      "headroom_ceiling": 0.03745318352059923,
+      "headroom_ci95": [
+        0.011235955056179803,
+        0.05243445692883897
+      ],
+      "threshold_sensitivity": {
+        "0.03": {
+          "verdict": "not-routeable",
+          "p_headroom_ge_threshold": 0.4159
+        },
+        "0.04": {
+          "verdict": "not-routeable",
+          "p_headroom_ge_threshold": 0.1848
+        },
+        "0.05": {
+          "verdict": "not-routeable",
+          "p_headroom_ge_threshold": 0.0337
+        },
+        "0.06": {
+          "verdict": "not-routeable",
+          "p_headroom_ge_threshold": 0.0028
+        },
+        "0.07": {
+          "verdict": "not-routeable",
+          "p_headroom_ge_threshold": 0.0005
+        }
+      },
+      "label": "train"
+    },
+    {
+      "n_prefixes": 71,
+      "columns": [
+        "m0@fp16",
+        "m1@fp16",
+        "m2@fp16"
+      ],
+      "single_best_column": "m0@fp16",
+      "single_best_acc": 0.9295774647887324,
+      "oracle_acc": 0.971830985915493,
+      "beta": 0.028169014084507005,
+      "headroom": 0.04225352112676062,
+      "headroom_ceiling": 0.07042253521126762,
+      "headroom_ci95": [
+        0.0,
+        0.09859154929577463
+      ],
+      "threshold_sensitivity": {
+        "0.03": {
+          "verdict": "routeable",
+          "p_headroom_ge_threshold": 0.5777
+        },
+        "0.04": {
+          "verdict": "routeable",
+          "p_headroom_ge_threshold": 0.5777
+        },
+        "0.05": {
+          "verdict": "not-routeable",
+          "p_headroom_ge_threshold": 0.3465
+        },
+        "0.06": {
+          "verdict": "not-routeable",
+          "p_headroom_ge_threshold": 0.1804
+        },
+        "0.07": {
+          "verdict": "not-routeable",
+          "p_headroom_ge_threshold": 0.1804
+        }
+      },
+      "label": "test"
+    },
+    {
+      "n_prefixes": 338,
+      "columns": [
+        "m0@fp16",
+        "m1@fp16",
+        "m2@fp16"
+      ],
+      "single_best_column": "m0@fp16",
+      "single_best_acc": 0.9556213017751479,
+      "oracle_acc": 0.9881656804733728,
+      "beta": 0.011834319526627168,
+      "headroom": 0.03254437869822491,
+      "headroom_ceiling": 0.044378698224852076,
+      "headroom_ci95": [
+        0.0147928994082841,
+        0.053254437869822535
+      ],
+      "threshold_sensitivity": {
+        "0.03": {
+          "verdict": "routeable",
+          "p_headroom_ge_threshold": 0.5361
+        },
+        "0.04": {
+          "verdict": "not-routeable",
+          "p_headroom_ge_threshold": 0.2095
+        },
+        "0.05": {
+          "verdict": "not-routeable",
+          "p_headroom_ge_threshold": 0.051
+        },
+        "0.06": {
+          "verdict": "not-routeable",
+          "p_headroom_ge_threshold": 0.004
+        },
+        "0.07": {
+          "verdict": "not-routeable",
+          "p_headroom_ge_threshold": 0.0002
+        }
+      },
+      "label": "all"
+    }
+  ],
+  "dataset": [
+    {
+      "n_prefixes": 193,
+      "columns": [
+        "m0@fp16",
+        "m1@fp16",
+        "m2@fp16"
+      ],
+      "single_best_column": "m0@fp16",
+      "single_best_acc": 0.9896373056994818,
+      "oracle_acc": 0.9948186528497409,
+      "beta": 0.005181347150259086,
+      "headroom": 0.005181347150259086,
+      "headroom_ceiling": 0.010362694300518172,
+      "headroom_ci95": [
+        0.0,
+        0.015544041450777257
+      ],
+      "threshold_sensitivity": {
+        "0.03": {
+          "verdict": "not-routeable",
+          "p_headroom_ge_threshold": 0.0009
+        },
+        "0.04": {
+          "verdict": "not-routeable",
+          "p_headroom_ge_threshold": 0.0
+        },
+        "0.05": {
+          "verdict": "not-routeable",
+          "p_headroom_ge_threshold": 0.0
+        },
+        "0.06": {
+          "verdict": "not-routeable",
+          "p_headroom_ge_threshold": 0.0
+        },
+        "0.07": {
+          "verdict": "not-routeable",
+          "p_headroom_ge_threshold": 0.0
+        }
+      },
+      "label": "mtrag"
+    },
+    {
+      "n_prefixes": 145,
+      "columns": [
+        "m0@fp16",
+        "m1@fp16",
+        "m2@fp16"
+      ],
+      "single_best_column": "m0@fp16",
+      "single_best_acc": 0.9103448275862069,
+      "oracle_acc": 0.9793103448275862,
+      "beta": 0.020689655172413834,
+      "headroom": 0.06896551724137923,
+      "headroom_ceiling": 0.08965517241379306,
+      "headroom_ci95": [
+        0.03448275862068961,
+        0.1103448275862069
+      ],
+      "threshold_sensitivity": {
+        "0.03": {
+          "verdict": "routeable",
+          "p_headroom_ge_threshold": 0.9754
+        },
+        "0.04": {
+          "verdict": "routeable",
+          "p_headroom_ge_threshold": 0.9385
+        },
+        "0.05": {
+          "verdict": "routeable",
+          "p_headroom_ge_threshold": 0.7859
+        },
+        "0.06": {
+          "verdict": "routeable",
+          "p_headroom_ge_threshold": 0.672
+        },
+        "0.07": {
+          "verdict": "not-routeable",
+          "p_headroom_ge_threshold": 0.413
+        }
+      },
+      "label": "qmsum"
+    }
+  ],
+  "model_pool": [
+    {
+      "n_prefixes": 71,
+      "columns": [
+        "m0@fp16"
+      ],
+      "single_best_column": "m0@fp16",
+      "single_best_acc": 0.9295774647887324,
+      "oracle_acc": 0.9295774647887324,
+      "beta": 0.07042253521126762,
+      "headroom": 0.0,
+      "headroom_ceiling": 0.07042253521126762,
+      "headroom_ci95": [
+        0.0,
+        0.0
+      ],
+      "threshold_sensitivity": {
+        "0.03": {
+          "verdict": "not-routeable",
+          "p_headroom_ge_threshold": 0.0
+        },
+        "0.04": {
+          "verdict": "not-routeable",
+          "p_headroom_ge_threshold": 0.0
+        },
+        "0.05": {
+          "verdict": "not-routeable",
+          "p_headroom_ge_threshold": 0.0
+        },
+        "0.06": {
+          "verdict": "not-routeable",
+          "p_headroom_ge_threshold": 0.0
+        },
+        "0.07": {
+          "verdict": "not-routeable",
+          "p_headroom_ge_threshold": 0.0
+        }
+      },
+      "pool": [
+        "m0"
+      ]
+    },
+    {
+      "n_prefixes": 71,
+      "columns": [
+        "m1@fp16"
+      ],
+      "single_best_column": "m1@fp16",
+      "single_best_acc": 0.4788732394366197,
+      "oracle_acc": 0.4788732394366197,
+      "beta": 0.5211267605633803,
+      "headroom": 0.0,
+      "headroom_ceiling": 0.5211267605633803,
+      "headroom_ci95": [
+        0.0,
+        0.0
+      ],
+      "threshold_sensitivity": {
+        "0.03": {
+          "verdict": "not-routeable",
+          "p_headroom_ge_threshold": 0.0
+        },
+        "0.04": {
+          "verdict": "not-routeable",
+          "p_headroom_ge_threshold": 0.0
+        },
+        "0.05": {
+          "verdict": "not-routeable",
+          "p_headroom_ge_threshold": 0.0
+        },
+        "0.06": {
+          "verdict": "not-routeable",
+          "p_headroom_ge_threshold": 0.0
+        },
+        "0.07": {
+          "verdict": "not-routeable",
+          "p_headroom_ge_threshold": 0.0
+        }
+      },
+      "pool": [
+        "m1"
+      ]
+    },
+    {
+      "n_prefixes": 71,
+      "columns": [
+        "m2@fp16"
+      ],
+      "single_best_column": "m2@fp16",
+      "single_best_acc": 0.6197183098591549,
+      "oracle_acc": 0.6197183098591549,
+      "beta": 0.3802816901408451,
+      "headroom": 0.0,
+      "headroom_ceiling": 0.3802816901408451,
+      "headroom_ci95": [
+        0.0,
+        0.0
+      ],
+      "threshold_sensitivity": {
+        "0.03": {
+          "verdict": "not-routeable",
+          "p_headroom_ge_threshold": 0.0
+        },
+        "0.04": {
+          "verdict": "not-routeable",
+          "p_headroom_ge_threshold": 0.0
+        },
+        "0.05": {
+          "verdict": "not-routeable",
+          "p_headroom_ge_threshold": 0.0
+        },
+        "0.06": {
+          "verdict": "not-routeable",
+          "p_headroom_ge_threshold": 0.0
+        },
+        "0.07": {
+          "verdict": "not-routeable",
+          "p_headroom_ge_threshold": 0.0
+        }
+      },
+      "pool": [
+        "m2"
+      ]
+    },
+    {
+      "n_prefixes": 71,
+      "columns": [
+        "m0@fp16",
+        "m1@fp16"
+      ],
+      "single_best_column": "m0@fp16",
+      "single_best_acc": 0.9295774647887324,
+      "oracle_acc": 0.9436619718309859,
+      "beta": 0.05633802816901412,
+      "headroom": 0.014084507042253502,
+      "headroom_ceiling": 0.07042253521126762,
+      "headroom_ci95": [
+        0.0,
+        0.04225352112676062
+      ],
+      "threshold_sensitivity": {
+        "0.03": {
+          "verdict": "not-routeable",
+          "p_headroom_ge_threshold": 0.0776
+        },
+        "0.04": {
+          "verdict": "not-routeable",
+          "p_headroom_ge_threshold": 0.0776
+        },
+        "0.05": {
+          "verdict": "not-routeable",
+          "p_headroom_ge_threshold": 0.0167
+        },
+        "0.06": {
+          "verdict": "not-routeable",
+          "p_headroom_ge_threshold": 0.0036
+        },
+        "0.07": {
+          "verdict": "not-routeable",
+          "p_headroom_ge_threshold": 0.0036
+        }
+      },
+      "pool": [
+        "m0",
+        "m1"
+      ]
+    },
+    {
+      "n_prefixes": 71,
+      "columns": [
+        "m0@fp16",
+        "m2@fp16"
+      ],
+      "single_best_column": "m0@fp16",
+      "single_best_acc": 0.9295774647887324,
+      "oracle_acc": 0.9577464788732394,
+      "beta": 0.04225352112676062,
+      "headroom": 0.028169014084507005,
+      "headroom_ceiling": 0.07042253521126762,
+      "headroom_ci95": [
+        0.0,
+        0.07042253521126762
+      ],
+      "threshold_sensitivity": {
+        "0.03": {
+          "verdict": "not-routeable",
+          "p_headroom_ge_threshold": 0.3192
+        },
+        "0.04": {
+          "verdict": "not-routeable",
+          "p_headroom_ge_threshold": 0.3192
+        },
+        "0.05": {
+          "verdict": "not-routeable",
+          "p_headroom_ge_threshold": 0.1407
+        },
+        "0.06": {
+          "verdict": "not-routeable",
+          "p_headroom_ge_threshold": 0.0518
+        },
+        "0.07": {
+          "verdict": "not-routeable",
+          "p_headroom_ge_threshold": 0.0518
+        }
+      },
+      "pool": [
+        "m0",
+        "m2"
+      ]
+    },
+    {
+      "n_prefixes": 71,
+      "columns": [
+        "m1@fp16",
+        "m2@fp16"
+      ],
+      "single_best_column": "m2@fp16",
+      "single_best_acc": 0.6197183098591549,
+      "oracle_acc": 0.7887323943661971,
+      "beta": 0.21126760563380287,
+      "headroom": 0.16901408450704225,
+      "headroom_ceiling": 0.3802816901408451,
+      "headroom_ci95": [
+        0.08450704225352113,
+        0.2535211267605634
+      ],
+      "threshold_sensitivity": {
+        "0.03": {
+          "verdict": "routeable",
+          "p_headroom_ge_threshold": 0.9999
+        },
+        "0.04": {
+          "verdict": "routeable",
+          "p_headroom_ge_threshold": 0.9999
+        },
+        "0.05": {
+          "verdict": "routeable",
+          "p_headroom_ge_threshold": 0.999
+        },
+        "0.06": {
+          "verdict": "routeable",
+          "p_headroom_ge_threshold": 0.996
+        },
+        "0.07": {
+          "verdict": "routeable",
+          "p_headroom_ge_threshold": 0.996
+        }
+      },
+      "pool": [
+        "m1",
+        "m2"
+      ]
+    },
+    {
+      "n_prefixes": 71,
+      "columns": [
+        "m0@fp16",
+        "m1@fp16",
+        "m2@fp16"
+      ],
+      "single_best_column": "m0@fp16",
+      "single_best_acc": 0.9295774647887324,
+      "oracle_acc": 0.971830985915493,
+      "beta": 0.028169014084507005,
+      "headroom": 0.04225352112676062,
+      "headroom_ceiling": 0.07042253521126762,
+      "headroom_ci95": [
+        0.0,
+        0.09859154929577463
+      ],
+      "threshold_sensitivity": {
+        "0.03": {
+          "verdict": "routeable",
+          "p_headroom_ge_threshold": 0.5777
+        },
+        "0.04": {
+          "verdict": "routeable",
+          "p_headroom_ge_threshold": 0.5777
+        },
+        "0.05": {
+          "verdict": "not-routeable",
+          "p_headroom_ge_threshold": 0.3465
+        },
+        "0.06": {
+          "verdict": "not-routeable",
+          "p_headroom_ge_threshold": 0.1804
+        },
+        "0.07": {
+          "verdict": "not-routeable",
+          "p_headroom_ge_threshold": 0.1804
+        }
+      },
+      "pool": [
+        "m0",
+        "m1",
+        "m2"
+      ]
+    }
+  ]
+}
