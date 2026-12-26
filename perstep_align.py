@@ -37,6 +37,7 @@ BASE = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(BASE))
 
 import routeability as R  # noqa: E402
+import router_overhead as ROH  # noqa: E402
 from harness import runner  # noqa: E402
 
 # answer_table 候选列当前只有 fp16（int8/int4 预留）；join 默认取 fp16 列。
@@ -445,6 +446,7 @@ def align_perstep(
             else "RowPass/TrajPass/路由正确率 = 缺失（未判定），不声称质量结论"
         ),
         "ranking/defer 折算已落地：AgentRouter→选中模型正确率、BABR defer→defer 成本 h（占位 0.0）",
+        "router_overhead 实际记账（P0-3）：决策时间/token/调用已登记（AgentRouter 公开 0.095–0.134ms，其余 unknown 不编造）；折算 $ 单价未定价 → overhead $ 暂缺，CostSave 先扣逻辑已落地、数值待单价回填",
         "成本轴仍占位：云价 price_usd_per_mtok 为占位相对值、端侧 amort/wh 为 null → 帕累托暂缺（成本轴占位，非结构缺失；tokens_in/out 已回填，待真实单价回填即可折算 $）",
     ]
 
@@ -474,10 +476,10 @@ def _render_markdown(result: dict) -> str:
     ))
     lines.append("")
 
-    lines.append("## 2. per-step 组一张表（两行成本 + defer）")
+    lines.append("## 2. per-step 组一张表（两行成本：模型成本 / router_overhead / net + defer）")
     lines.append("")
-    lines.append("| 算法 | 决策语义 | RowPass | TrajPass | 路由正确率 | 模型成本 | router_overhead | defer(n/h) | L-DCG | 判决 |")
-    lines.append("|---|---|---|---|---|---|---|---|---|---|")
+    lines.append("| 算法 | 决策语义 | RowPass | TrajPass | 路由正确率 | 模型成本 | router_overhead | net | defer(n/h) | L-DCG | 判决 |")
+    lines.append("|---|---|---|---|---|---|---|---|---|---|---|")
     perstep = result.get("perstep") or {}
     for alg in perstep.get("algorithms", []):
         q = alg.get("quality") or {}
@@ -489,8 +491,8 @@ def _render_markdown(result: dict) -> str:
         lines.append(
             f"| {alg.get('name')} | {alg.get('decision_semantics')} | "
             f"{fmt(q.get('rowpass_rate'))} | {fmt(q.get('trajpass_rate'))} | "
-            f"{fmt(q.get('routing_accuracy'))} | {fmt(c.get('net_cost_mean'))} | "
-            f"{fmt(c.get('router_overhead_mean'))} | "
+            f"{fmt(q.get('routing_accuracy'))} | {fmt(c.get('model_cost_mean'))} | "
+            f"{ROH.format_overhead(alg.get('overhead'))} | {fmt(c.get('net_cost_mean'))} | "
             f"{defer.get('n_defer')}/{fmt(defer.get('defer_cost_total'))} | "
             f"{fmt(lw.get('score'))} | {alg.get('verdict')} |"
         )
@@ -506,6 +508,18 @@ def _render_markdown(result: dict) -> str:
         lines.append(f"- AIQ={pareto.get('aiq')}，hypervolume={pareto.get('hypervolume')}")
     else:
         lines.append("- 无可用点（成本轴占位/未定价 → 帕累托暂缺，结构级如实标注）")
+    lines.append("")
+
+    lines.append("## 4. CostSave 扣与不扣（contrast：gross → net）")
+    lines.append("")
+    lines.append("| 算法 | gross CostSave（未扣） | router_overhead | net CostSave（已扣） |")
+    lines.append("|---|---|---|---|")
+    for alg in perstep.get("algorithms", []):
+        c = alg.get("cost") or {}
+        lines.append(
+            f"| {alg.get('name')} | {fmt(c.get('cost_save_gross_mean'))} | "
+            f"{ROH.format_overhead(alg.get('overhead'))} | {fmt(c.get('cost_save_net_mean'))} |"
+        )
     lines.append("")
 
     for note in result.get("notes", []):

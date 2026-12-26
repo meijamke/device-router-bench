@@ -36,6 +36,7 @@ import analyze  # noqa: E402
 import baselines  # noqa: E402
 import cost_model  # noqa: E402
 import routeability  # noqa: E402
+import router_overhead  # noqa: E402
 import score  # noqa: E402
 from harness import metrics  # noqa: E402
 from harness import units  # noqa: E402
@@ -100,15 +101,26 @@ def _mean(xs: list[float]) -> float | None:
     return sum(xs) / len(xs) if xs else None
 
 
-def cost_metrics(rows: list[dict], cm: dict | None = None) -> dict:
+def cost_metrics(
+    rows: list[dict],
+    cm: dict | None = None,
+    *,
+    overhead_usd: float | None = None,
+) -> dict:
     """成本轴（两行记账）：模型成本 / 净成本（+router_overhead）/ 净 CostSave。
 
+    - ``overhead_usd`` = per-decision 决策自身开销 $（由 :mod:`router_overhead` 登记表
+      折算，P0-3）。当 step 行自身带 ``router_overhead_usd``/``router_overhead``（
+      answer_table 契约，per-step 粒度）时优先读它；否则回退到 ``overhead_usd``
+      （per-decision 粒度，per-step/per-query/per-subtask 单元里一次决策 = 一步）。
     - ``net_cost_mean`` = 前沿成本轴 = 模型成本 + router_overhead（**未记 router_overhead
       的步按 0 计**，并用 ``router_overhead_recorded`` 计数如实标注「overhead 未记」，
       不把「没扣开销」冒充「省了」）；``net_cost_strict_mean`` = 仅统计「模型成本 +
       overhead 均可得」的步（低层 :func:`cost_model.net_cost_usd` 的严格口径）。
-    - ``cost_save_net_mean`` = CostSave **先扣 router_overhead**（``cost_model.cost_save_net``，
-      T4）再入账，否则「路由优势」虚高（``docs/对话查漏补缺-2026-12-25.md`` P0）。
+    - ``cost_save_gross_mean`` = 模型成本节约（**未扣** router_overhead，``score.cost_save``
+      的 gross 算子）；``cost_save_net_mean`` = **先扣 router_overhead**（
+      ``cost_model.cost_save_net``）再入账。两者并列 = 「扣 vs 不扣」的 contrast，否则
+      「路由优势」虚高（``docs/对话查漏补缺-2026-12-25.md`` P0）。
     - ``cm=None`` 时读默认成本模型（当前占位价 → 端侧摊销/电费为 null → 端侧步无法
       折算 $，如实 None）。
     """
@@ -117,22 +129,26 @@ def cost_metrics(rows: list[dict], cm: dict | None = None) -> dict:
     overheads: list[float] = []
     net_strict: list[float] = []
     frontier_costs: list[float] = []
+    gross_saves: list[float] = []
     cost_saves: list[float] = []
     overhead_recorded = 0
     for r in rows:
         mc = cost_model.model_cost_usd(r, cm)
+        oh = cost_model.router_overhead_usd(r)
+        if oh is None:
+            oh = overhead_usd  # per-decision 登记表回退（per-step 行未落位时）
         if mc is not None:
             model_costs.append(mc)
-        oh = cost_model.router_overhead_usd(r)
         if oh is not None:
             overheads.append(oh)
             overhead_recorded += 1
-        nc = cost_model.net_cost_usd(r, cm)
-        if nc is not None:
-            net_strict.append(nc)
+        if mc is not None and oh is not None:
+            net_strict.append(mc + oh)
         if mc is not None:
             frontier_costs.append(mc + (oh if oh is not None else 0.0))
         gross = score.cost_save(r)
+        if gross is not None:
+            gross_saves.append(gross)
         cs = cost_model.cost_save_net(gross, oh) if (gross is not None and oh is not None) else None
         if cs is not None:
             cost_saves.append(cs)
@@ -140,11 +156,13 @@ def cost_metrics(rows: list[dict], cm: dict | None = None) -> dict:
         "model_cost_mean": _mean(model_costs),
         "net_cost_mean": _mean(frontier_costs),
         "net_cost_strict_mean": _mean(net_strict),
+        "cost_save_gross_mean": _mean(gross_saves),
         "cost_save_net_mean": _mean(cost_saves),
         "router_overhead_mean": _mean(overheads),
         "router_overhead_recorded": overhead_recorded,
         "n_model_cost": len(model_costs),
         "n_net_cost": len(frontier_costs),
+        "n_cost_save_gross": len(gross_saves),
         "n_cost_save_net": len(cost_saves),
     }
 
@@ -204,14 +222,21 @@ def evaluate_algorithm(
     *,
     cm: dict | None = None,
     scenario_latencies: Mapping[str, Iterable[float | None]] | None = None,
+    overhead: dict | None = None,
 ) -> dict:
     """一个算法 → 第 1/2 层 + 质量/成本/延迟 + L-DCG 的完整打分。
 
     返回 dict：``key/name/unit/paradigm/decision_semantics/verdict/note``（来自
     :mod:`harness.units` 归类）+ ``n_steps/n_instances`` + ``layer1/layer2`` +
-    ``quality/cost/latency/l_dcg/acc_at_1_l``。
+    ``quality/cost/latency/l_dcg/acc_at_1_l`` + ``overhead``（决策自身开销登记摘要，
+    P0-3，:mod:`router_overhead`）。
+
+    ``overhead`` 参数：per-decision 决策开销登记 dict（覆盖 ``router_overhead.json``
+    登记表）；``None`` 时按 ``key`` 从登记表读取（未知 key → unknown，不编造）。
     """
     profile = units.profile_by_key(key)
+    oh_profile = overhead if overhead is not None else router_overhead.profile(key)
+    oh_summary = router_overhead.summary(oh_profile)
     layer2 = score.score(rows)  # 同模型退化 → None（如实标注）
     lw = latency_weighted_metrics(rows, scenario_latencies)
     return {
@@ -227,10 +252,11 @@ def evaluate_algorithm(
         "layer1": analyze.analyze(rows),
         "layer2": layer2,
         "quality": quality_metrics(rows),
-        "cost": cost_metrics(rows, cm),
+        "cost": cost_metrics(rows, cm, overhead_usd=oh_summary["usd"]),
         "latency": latency_metrics(rows),
         "l_dcg": lw["l_dcg"],
         "acc_at_1_l": lw["acc_at_1_l"],
+        "overhead": oh_summary,
     }
 
 

@@ -120,11 +120,13 @@
           "model_cost_mean": null,
           "net_cost_mean": null,
           "net_cost_strict_mean": null,
+          "cost_save_gross_mean": null,
           "cost_save_net_mean": null,
           "router_overhead_mean": null,
           "router_overhead_recorded": 0,
           "n_model_cost": 0,
           "n_net_cost": 0,
+          "n_cost_save_gross": 0,
           "n_cost_save_net": 0
         },
         "latency": {
@@ -141,6 +143,15 @@
         "acc_at_1_l": {
           "score": null,
           "n": 0
+        },
+        "overhead": {
+          "decision_time_ms": null,
+          "decision_tokens": null,
+          "calls": 1,
+          "status": "unknown",
+          "source": "无公开决策时延，不编造（论文 2404.14618 §4.4 仅称 router 开销可忽略，未给具体时延）",
+          "usd": null,
+          "usd_range": null
         }
       },
       {
@@ -204,11 +215,13 @@
           "model_cost_mean": null,
           "net_cost_mean": null,
           "net_cost_strict_mean": null,
+          "cost_save_gross_mean": null,
           "cost_save_net_mean": null,
           "router_overhead_mean": null,
           "router_overhead_recorded": 0,
           "n_model_cost": 0,
           "n_net_cost": 0,
+          "n_cost_save_gross": 0,
           "n_cost_save_net": 0
         },
         "latency": {
@@ -225,6 +238,15 @@
         "acc_at_1_l": {
           "score": null,
           "n": 0
+        },
+        "overhead": {
+          "decision_time_ms": null,
+          "decision_tokens": null,
+          "calls": 1,
+          "status": "unknown",
+          "source": "无公开决策时延，不编造",
+          "usd": null,
+          "usd_range": null
         }
       },
       {
@@ -306,11 +328,13 @@
           "model_cost_mean": null,
           "net_cost_mean": null,
           "net_cost_strict_mean": null,
+          "cost_save_gross_mean": null,
           "cost_save_net_mean": null,
           "router_overhead_mean": null,
           "router_overhead_recorded": 0,
           "n_model_cost": 0,
           "n_net_cost": 0,
+          "n_cost_save_gross": 0,
           "n_cost_save_net": 0
         },
         "latency": {
@@ -327,6 +351,15 @@
         "acc_at_1_l": {
           "score": null,
           "n": 0
+        },
+        "overhead": {
+          "decision_time_ms": null,
+          "decision_tokens": null,
+          "calls": 1,
+          "status": "unknown",
+          "source": "无公开决策时延，不编造（成本口径为激活参数×token 算力，见 docs/评估12算法-缺口审视.md §2.1 ⑥）",
+          "usd": null,
+          "usd_range": null
         }
       },
       {
@@ -408,11 +441,13 @@
           "model_cost_mean": null,
           "net_cost_mean": null,
           "net_cost_strict_mean": null,
+          "cost_save_gross_mean": null,
           "cost_save_net_mean": null,
           "router_overhead_mean": null,
           "router_overhead_recorded": 0,
           "n_model_cost": 0,
           "n_net_cost": 0,
+          "n_cost_save_gross": 0,
           "n_cost_save_net": 0
         },
         "latency": {
@@ -429,6 +464,15 @@
         "acc_at_1_l": {
           "score": null,
           "n": 0
+        },
+        "overhead": {
+          "decision_time_ms": null,
+          "decision_tokens": null,
+          "calls": 1,
+          "status": "unknown",
+          "source": "无公开决策时延，不编造（官方码 404、数值无法二次核实，见 docs/评估12算法-缺口审视.md §2.1 ⑪）",
+          "usd": null,
+          "usd_range": null
         }
       }
     ],
@@ -445,6 +489,7 @@
     "RowPass/路由正确率 = 真实值；routeability 门禁 headroom=0.042254 → not-routeable",
     "Self-REF abstain 折算落地：abstain 步 correct 恒 None（拒答无判定）、refusal 率作诊断轴，不进质量分母",
     "cloud tier 折算落地：Hybrid-LLM large / ConsRoute cloud / HybridInfer cloud / Self-REF cloud 均折算为强档 m0",
+    "router_overhead 实际记账（P0-3）：决策时间/token/调用已登记（AgentRouter 公开 0.095–0.134ms，per-query 组均 unknown 不编造）；折算 $ 单价未定价 → overhead $ 暂缺",
     "成本轴仍占位：云价 price_usd_per_mtok 为占位相对值、端侧 amort/wh 为 null → 帕累托暂缺（成本轴占位，非结构缺失；tokens_in/out 已回填，待真实单价回填即可折算 $）"
   ]
 }

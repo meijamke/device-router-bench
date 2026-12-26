@@ -153,6 +153,10 @@ CASES 指向内置 `data/legacy_pair/cases20.txt`（L19），输出到 `runs/abc
   自身开销）分开记；`net_cost = model_cost + router_overhead`。
 - **CostSave 先扣再画前沿**：`cost_save_net(gross, router_overhead)` = 模型成本差 − router_overhead；
   T5 画帕累托前必须套用，否则「路由优势」虚高（`docs/对话查漏补缺-2026-12-25.md` P0）。
+- **router_overhead 实际记账（P0-3）**：每个算法（per-step / per-query / per-subtask 共 10 个）
+  的决策自身开销登记在 `router_overhead.json`（决策时间 ms / token / 调用 + status + 来源），
+  `harness/runner.cost_metrics` 先扣 overhead 再算净 CostSave，并并列 gross→net contrast；
+  本机计时脚手架见 `benchmarks/bench_router_overhead.py`（`docs/router_overhead-实际记账.md`）。
 - **8 种成本口径**（`docs/评估12算法-缺口审视.md` G8）：`$-token`/`USD-query` 直接进 $ 主轴、
   `GPU-hours`/`GPU-seconds` 补 GPU 租赁单价可折算；`占比`/`云调用次数`/`激活参数×token`/`κ`
   标「相对值」不入主前沿。

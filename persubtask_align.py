@@ -36,6 +36,7 @@ BASE = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(BASE))
 
 import routeability as R  # noqa: E402
+import router_overhead as ROH  # noqa: E402
 from harness import runner  # noqa: E402
 
 # answer_table 候选列当前只有 fp16（int8/int4 预留）；join 默认取 fp16 列。
@@ -284,6 +285,7 @@ def align_persubtask(
         ),
         "learned vs harness 分开描述、不硬比：RSI-Router=learned（注入规则跑能力上限对照），Delegent=harness（确定性角色映射，无路由信号可评）",
         "Delegent frontier 委派折算为强档 m0（与 RSI large 同轴），slm 委派为端侧 m1；两算法结论按范式分开叙述",
+        "router_overhead 实际记账（P0-3）：决策时间/token/调用已登记（per-subtask 组均 unknown 不编造）；折算 $ 单价未定价 → overhead $ 暂缺",
         "成本轴仍占位：云价 price_usd_per_mtok 为占位相对值、端侧 amort/wh 为 null → 帕累托暂缺（成本轴占位，非结构缺失；tokens_in/out 已回填，待真实单价回填即可折算 $）",
     ]
 
@@ -317,10 +319,10 @@ def _render_markdown(result: dict) -> str:
     ))
     lines.append("")
 
-    lines.append("## 2. per-subtask 组一张表（learned vs harness 分开描述）")
+    lines.append("## 2. per-subtask 组一张表（learned vs harness 分开描述；两行成本）")
     lines.append("")
-    lines.append("| 算法 | 范式 | 决策语义 | RowPass | 路由正确率 | 模型成本 | router_overhead | L-DCG | 判决 |")
-    lines.append("|---|---|---|---|---|---|---|---|---|")
+    lines.append("| 算法 | 范式 | 决策语义 | RowPass | 路由正确率 | 模型成本 | router_overhead | net | L-DCG | 判决 |")
+    lines.append("|---|---|---|---|---|---|---|---|---|---|")
     persubtask = result.get("per-subtask") or {}
     for alg in persubtask.get("algorithms", []):
         q = alg.get("quality") or {}
@@ -330,7 +332,8 @@ def _render_markdown(result: dict) -> str:
         lines.append(
             f"| {alg.get('name')} | {alg.get('kind')} | {alg.get('decision_semantics')} | "
             f"{_fmt(q.get('rowpass_rate'))} | {_fmt(q.get('routing_accuracy'))} | "
-            f"{_fmt(c.get('net_cost_mean'))} | {_fmt(c.get('router_overhead_mean'))} | "
+            f"{_fmt(c.get('model_cost_mean'))} | {ROH.format_overhead(alg.get('overhead'))} | "
+            f"{_fmt(c.get('net_cost_mean'))} | "
             f"{_fmt(lw.get('score'))} | {alg.get('verdict')} |"
         )
     lines.append("")
@@ -345,6 +348,18 @@ def _render_markdown(result: dict) -> str:
         lines.append(f"- AIQ={pareto.get('aiq')}，hypervolume={pareto.get('hypervolume')}")
     else:
         lines.append("- 无可用点（成本轴占位/未定价 → 帕累托暂缺，结构级如实标注）")
+    lines.append("")
+
+    lines.append("## 4. CostSave 扣与不扣（contrast：gross → net）")
+    lines.append("")
+    lines.append("| 算法 | gross CostSave（未扣） | router_overhead | net CostSave（已扣） |")
+    lines.append("|---|---|---|---|")
+    for alg in persubtask.get("algorithms", []):
+        c = alg.get("cost") or {}
+        lines.append(
+            f"| {alg.get('name')} | {_fmt(c.get('cost_save_gross_mean'))} | "
+            f"{ROH.format_overhead(alg.get('overhead'))} | {_fmt(c.get('cost_save_net_mean'))} |"
+        )
     lines.append("")
 
     for note in result.get("notes", []):

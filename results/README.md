@@ -43,3 +43,10 @@
 - `mcnemar` 是「A 优于 baseline」claim 的显著性依据；`p` 缺位（`null`）时不得宣称「优于」。
 - `meta.deps` 记录冻结版本（`requirements.txt` 钉死的版本），复现时对照。
 - 归档入库（git 跟踪）；临时产物不入本目录（临时分析文件在 `.gitignore` 已排除）。
+
+## 特殊产物
+
+- `perstep_align.*` / `perquery_align.*` / `persubtask_align.*`：三组结构级对齐报告（T8/T12），
+  由 `perstep_align.py` / `perquery_align.py` / `persubtask_align.py` 生成。
+- `router_overhead_bench.*`：P0-3 决策开销本机计时结果（结构替身，非论文真实 score 前向），
+  由 `python -m benchmarks.bench_router_overhead` 生成；权威值在 `router_overhead.json`。

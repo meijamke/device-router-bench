@@ -1,0 +1,97 @@
+{
+  "_comment": "router_overhead 实际记账登记表（P0-3，issue #66）：每个路由算法「决策自身开销」的唯一登记处。决策开销三要素 = 决策时间（ms）/ 决策 token / 调用次数，三者折算成 $ 后从 CostSave 里扣掉（cost_model.cost_save_net），否则「路由优势」虚高（docs/对话查漏补缺-2026-12-25.md P0，Eval-Escalation 5 种自欺之一）。\n\n字段语义：\n- decision_time_ms：单次路由决策的自身耗时（ms）。number = 单点实测/公开值；{\"lo\",\"hi\"} = 公开区间；null = 无公开/实测数字（unknown，不编造）。\n- decision_tokens：单次决策消耗的 token（仅对「决策本身走 LLM/编码器」的算法有意义）；null = 无公开/未量化。\n- calls：一次路由决策内部的子判定次数（cascade/defer 等多阶段算法可变）；null = 阶段数可变、未量化。\n- status：public（公开论文实测数字，注明来源）/ measured（本机 benchmark 实测）/ unknown（无实测，不编造）。\n- source：数字来源（论文/文档引用），unknown 时注明「无公开数字，不编造」。\n- note：决策机制说明 + 折算口径。\n\n折算 $ 的单价（当前均 null = 未定价占位，不假装已定价；待真实决策算力单价/决策 LLM 单价回填后，overhead 才能折算进 $ 主轴，否则如实标「相对值/未定价」）：\n- compute_price_usd_per_s：决策算力单价（美元/秒），把 decision_time_ms 折算 $ = compute_price_usd_per_s × (decision_time_ms/1000) × calls。\n- decision_price_usd_per_mtok：决策用 LLM 的 token 单价（美元/百万 token），把 decision_tokens 折算 $ = decision_price_usd_per_mtok × decision_tokens/1e6。\n\n⚠️ 解耦红线：本表只含算法 key（与 harness.units 一致）与抽象数字，不含具体设备名/型号名。Pro-Router（per-request singleton）verifier 2–3ms 是公开数字但不在本工单的 10 个算法清单内（issue #66 只列 per-step 4 + per-query 4 + per-subtask 2），仅在 docs/router_overhead-实际记账.md 作参考引用。",
+  "compute_price_usd_per_s": null,
+  "decision_price_usd_per_mtok": null,
+  "algorithms": {
+    "hera": {
+      "unit": "per-step",
+      "decision_time_ms": null,
+      "decision_tokens": null,
+      "calls": 1,
+      "status": "unknown",
+      "source": "无公开决策时延，不编造",
+      "note": "500M Transformer StateEncoder 对 (s_t,x) 编码 → 二值 device/cloud；论文（2605.24598）未给决策时延"
+    },
+    "agentrouter": {
+      "unit": "per-step",
+      "decision_time_ms": {"lo": 0.095, "hi": 0.134},
+      "decision_tokens": null,
+      "calls": 1,
+      "status": "public",
+      "source": "AgentRouter score 前向 0.095–0.134ms（docs/对话查漏补缺-2026-12-25.md §2.1，转引自 baseline-papers/BENCHMARKS.md §2.2）",
+      "note": "两层排序：对候选模型算 score 前向、取 rank-1；决策自身开销 = score 前向 0.095–0.134ms"
+    },
+    "edgerouter": {
+      "unit": "per-step",
+      "decision_time_ms": null,
+      "decision_tokens": null,
+      "calls": 1,
+      "status": "unknown",
+      "source": "无公开决策时延，不编造（本仓 seconds 亦为占位 latency_measured=false）",
+      "note": "pick-one（+fallback）设备路由决策；决策时延未公开/未实测，真实 score 不在本仓"
+    },
+    "babr": {
+      "unit": "per-step",
+      "decision_time_ms": null,
+      "decision_tokens": null,
+      "calls": null,
+      "status": "unknown",
+      "source": "无公开决策时延，不编造（成本口径为 A10 等值 GPU-seconds，$0.203/h，见 docs/评估12算法-缺口审视.md §2.1 ④）",
+      "note": "多阶段级联 commit/continue/defer：每步判定次数随 cascade 深度可变（calls=null）；决策时延未给，A10 GPU-seconds 可折算但非决策时延"
+    },
+    "hybrid-llm": {
+      "unit": "per-query",
+      "decision_time_ms": null,
+      "decision_tokens": null,
+      "calls": 1,
+      "status": "unknown",
+      "source": "无公开决策时延，不编造（论文 2404.14618 §4.4 仅称 router 开销可忽略，未给具体时延）",
+      "note": "DeBERTa-v3-large 编码 + BART score → 阈值门 small/large；编码耗时未量化"
+    },
+    "self-ref": {
+      "unit": "per-query",
+      "decision_time_ms": null,
+      "decision_tokens": null,
+      "calls": 1,
+      "status": "unknown",
+      "source": "无公开决策时延，不编造",
+      "note": "<CN>/<UN> 置信 token（logprobs）→ 三态 local/cloud/abstain；置信 token 生成耗时未量化"
+    },
+    "consroute": {
+      "unit": "per-query",
+      "decision_time_ms": null,
+      "decision_tokens": null,
+      "calls": 1,
+      "status": "unknown",
+      "source": "无公开决策时延，不编造（成本口径为激活参数×token 算力，见 docs/评估12算法-缺口审视.md §2.1 ⑥）",
+      "note": "DLM prefill [EOS] 隐状态 h_T + MLP 前向 → pick-one tier；隐状态/前向耗时未量化"
+    },
+    "hybridinfer": {
+      "unit": "per-query",
+      "decision_time_ms": null,
+      "decision_tokens": null,
+      "calls": 1,
+      "status": "unknown",
+      "source": "无公开决策时延，不编造（官方码 404、数值无法二次核实，见 docs/评估12算法-缺口审视.md §2.1 ⑪）",
+      "note": "离线表格 Q-learning（15×3 查表）→ tier on-device/edge/cloud；查表决策可忽略但未实测"
+    },
+    "rsi-router": {
+      "unit": "per-subtask",
+      "decision_time_ms": null,
+      "decision_tokens": null,
+      "calls": 1,
+      "status": "unknown",
+      "source": "无公开决策时延，不编造",
+      "note": "子任务预测（learned/规则注入）→ large/small；预测耗时未量化"
+    },
+    "delegent": {
+      "unit": "per-subtask",
+      "decision_time_ms": null,
+      "decision_tokens": null,
+      "calls": 1,
+      "status": "unknown",
+      "source": "无公开决策时延，不编造",
+      "note": "确定性角色映射（frontier→cloud、slm→edge，非 learned，无路由信号可评）；BM25 检索可实测但未量化"
+    }
+  }
+}

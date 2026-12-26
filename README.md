@@ -216,6 +216,10 @@ python score.py --bank device_bank.jsonl
 - **两行记账（T4）**：`score.cost_save` 是「模型成本差」gross 算子；净 CostSave 用
   `cost_model.cost_save_net(gross, router_overhead)` 先扣 `router_overhead`（路由决策自身开销）
   再画帕累托，否则「路由优势」虚高（见 `docs/cost-model-统一折算与两行记账.md`）。
+- **router_overhead 实际记账（P0-3）**：每个算法（per-step / per-query / per-subtask 共 10 个）
+  的决策自身开销（决策时间 ms / token / 调用 + status + 来源）登记在 `router_overhead.json`，
+  harness 把 CostSave 先扣 overhead 并并列 gross→net contrast；可复跑本机计时脚本见
+  `python -m benchmarks.bench_router_overhead`（见 `docs/router_overhead-实际记账.md`）。
 - `target_model_id` 先由降级验证回填：`score.label_target_model`（最便宜且 `correct` 的候选）
   配合 `score.fill_target_model(rows, candidates_by_prefix)`（键 `"instance@step"`；`python score.py --bank ... --candidates <json>` 会自动回填再打分，对应 W5 端到端打通）。
 - **同模型退化**：数据里 model 与 target 合并后只唯一一种模型时 `score()` 返回 `None`，不把同模型数据当 capability 打分。
@@ -388,5 +392,6 @@ pytest tests
 - `test_energy_capture.py`：能耗口径（`energy_j_per_token` / `energy_j_from_power_w`）、采样预算上限、功率积分、能耗回填聚合、schema 新增 `energy_j`/`deployment_id`/`state_snapshot`。
 - `test_routeability.py`：`to_evals` 归一（裸/cell/quant 三形态）+ `audit`（headroom/判决）+ `should_deploy`（MARC）。
 - `test_baselines.py`：SBS/Random/always-cloud/always-edge/Oracle 五 baseline + 报告顺序（先门禁、后增益）。
+- `test_router_overhead.py`：P0-3 实际记账（登记表/折算 $/CostSave 先扣 + gross→net contrast/计时脚手架）。
 
 三轴对比口径与结果见 [`docs/三轴对比-质量成本延迟.md`](docs/三轴对比-质量成本延迟.md) 与 [`docs/三轴对比结果.json`](docs/三轴对比结果.json)。
