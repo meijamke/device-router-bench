@@ -1,9 +1,65 @@
 {
-  "_comment": "模型配置（统一注册）。model_id=抽象能力档位；capability=正确性档位（1弱<2中<3强，MoA 复合与强同档=3）；price_usd_per_mtok=成本占位（单位：美元/百万 token，即 USD per million tokens）。⚠️ name/capability/price 均为占位：capability 1/2/3 仅表达 弱<中<强 的相对排序（绝对值无意义），价格 0.2/0.5/1.0 非真实单价——待异模型场景确定真实模型后回填（正确率 tier + 真实单价）。路由/打分逻辑只用 model_id + price（CostSave），质量（RowPass/TrajPass）用数据里的 correct，不用 label/note/name。W5 统一注册：m0 强档同时承载 EdgeRouter/PAIR 的 qwen3.6:35b 与 AgentRouter 强档 deepseek-v4.1-flash（抽象 id 是档位，不是具体模型）；m2 中档、m3 MoA 复合为 AgentRouter 新增档。T4 成本模型：price_usd_per_mtok 是上云步「API $」的单价（cost(step) 上云分支 = price_usd_per_mtok × tokens，见 docs/cost-model-统一折算与两行记账.md）；当前仍为占位相对值（不假装已定价），待真实模型单价回填。",
+  "_comment": "模型配置（统一注册）。model_id=抽象能力档位；capability=正确性档位（1弱<2中<3强，MoA 复合与强同档=3）。P0-2 成本轴补全后：云价字段为 price_usd_per_mtok_in / price_usd_per_mtok_out（美元/百万 token，输入/输出分开计价），并附 price_source/price_url/price_retrieved_at 溯源；找不到/已下架 → null 并说明，不编造。⚠️ m0 强档抽象 id 同时承载 EdgeRouter/PAIR 的 qwen3.6:35b 与 AgentRouter 强档 deepseek-v4.1-flash；answer_table 候选（answertable/candidates.json）把 m0/m1/m2 落到具体云 API 模型：m0=deepseek-ai/DeepSeek-V4.1-Flash、m1=Qwen/Qwen2.5-7B-Instruct、m2=Qwen/Qwen2.5-32B-Instruct——本文件的云价即这三档云 API 模型的官方/公开价。路由/打分逻辑只用 model_id + 价格（CostSave），质量（RowPass/TrajPass）用数据里的 correct。",
   "models": [
-    {"model_id": "m0", "name": "qwen3.6:35b-a3b-q4_K_M", "capability": 3, "price_usd_per_mtok": 1.0, "label": "强模型", "note": "强档：当前真实部署（EdgeRouter/PAIR 同模型场景）；AgentRouter 强档 deepseek-v4.1-flash 亦映射到此档"},
-    {"model_id": "m1", "name": null, "capability": 1, "price_usd_per_mtok": 0.2, "label": "弱模型", "note": "弱档：占位（AgentRouter 弱档 qwen2.5-7b 映射到此档）"},
-    {"model_id": "m2", "name": null, "capability": 2, "price_usd_per_mtok": 0.5, "label": "中模型", "note": "中档：占位（AgentRouter 中档 qwen2.5-32b 映射到此档）"},
-    {"model_id": "m3", "name": null, "capability": 3, "price_usd_per_mtok": 1.2, "label": "MoA 复合", "note": "复合画像（AgentRouter MoA，无单一设备，is_composite=true）；capability/price 占位"}
+    {
+      "model_id": "m0",
+      "name": "qwen3.6:35b-a3b-q4_K_M",
+      "capability": 3,
+      "price_usd_per_mtok_in": 0.15,
+      "price_usd_per_mtok_out": 0.6,
+      "price_source": "DeepSeek API 官方定价页（deepseek-flash = DeepSeek-V4.1-Flash-1214）",
+      "price_url": "https://api-docs.deepseek.com/quick_start/pricing",
+      "price_retrieved_at": "2026-12-26",
+      "price_details": {
+        "input_cache_hit_offpeak": 0.003,
+        "input_cache_hit_peak": 0.006,
+        "input_cache_miss_offpeak": 0.15,
+        "input_cache_miss_peak": 0.3,
+        "output_offpeak": 0.6,
+        "output_peak": 1.2
+      },
+      "price_note": "主价取 off-peak + cache-miss 输入（$0.15/M）、off-peak 输出（$0.6/M）；peak=2× off-peak（输入 cache-miss $0.3/M、输出 $1.2/M），输入 cache-hit 更低（off-peak $0.003/M）。off-peak 覆盖绝大多数时段，故作为基准价；benchmark 查询按 cache-miss（保守）计。",
+      "label": "强模型",
+      "note": "强档：当前真实部署（EdgeRouter/PAIR 同模型场景）；AgentRouter 强档 deepseek-v4.1-flash 亦映射到此档（云 API 价见上）"
+    },
+    {
+      "model_id": "m1",
+      "name": null,
+      "capability": 1,
+      "price_usd_per_mtok_in": null,
+      "price_usd_per_mtok_out": null,
+      "price_source": null,
+      "price_url": null,
+      "price_retrieved_at": "2026-12-26",
+      "price_note": "m1 云 API 模型 = Qwen/Qwen2.5-7B-Instruct。阿里云百炼（DashScope，官方）已把 Qwen2.5 系列下架——官方计费页明示「Discontinued models such as the Qwen2.5 series are no longer available, and their prices cannot be queried」（https://www.alibabacloud.com/help/en/model-studio/billing-for-model-studio，抓取 2026-12-26）；OpenRouter 亦已下架 qwen2.5-7b-instruct（仅剩 coder-32b/72b 变体）。无当前可核实的官方/公开价 → 标 null，不编造。",
+      "label": "弱模型",
+      "note": "弱档：占位（AgentRouter 弱档 qwen2.5-7b 映射到此档）；云价已下架不可查，标 null"
+    },
+    {
+      "model_id": "m2",
+      "name": null,
+      "capability": 2,
+      "price_usd_per_mtok_in": null,
+      "price_usd_per_mtok_out": null,
+      "price_source": null,
+      "price_url": null,
+      "price_retrieved_at": "2026-12-26",
+      "price_note": "m2 云 API 模型 = Qwen/Qwen2.5-32B-Instruct。同 m1：Qwen2.5 系列已在阿里云百炼下架（价格不可查）且 OpenRouter 已下架，无当前可核实的官方/公开价 → 标 null，不编造。",
+      "label": "中模型",
+      "note": "中档：占位（AgentRouter 中档 qwen2.5-32b 映射到此档）；云价已下架不可查，标 null"
+    },
+    {
+      "model_id": "m3",
+      "name": null,
+      "capability": 3,
+      "price_usd_per_mtok_in": null,
+      "price_usd_per_mtok_out": null,
+      "price_source": null,
+      "price_url": null,
+      "price_retrieved_at": "2026-12-26",
+      "price_note": "MoA 复合画像（AgentRouter MoA，无单一模型，is_composite=true）。无单一云 API 模型可定价 → 标 null。",
+      "label": "MoA 复合",
+      "note": "复合画像（AgentRouter MoA，无单一设备，is_composite=true）；capability/price 占位（null）"
+    }
   ]
 }

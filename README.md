@@ -30,8 +30,8 @@
 ## 配置（三层，解耦）
 
 ```
-models.json    : [{model_id, capability, price_usd_per_mtok, label?}]   ← 能力/成本（云侧单价，占位）
-devices.json   : [{device_id, label?, uuid?, legacy_name?, amort_usd_per_s?, wh_per_s?}]  ← 纯位置 + 端侧成本（摊销/电费，占位）
+models.json    : [{model_id, capability, price_usd_per_mtok_in/out, label?, 价溯源?}]   ← 能力/成本（云侧单价，输入/输出分开）
+devices.json   : [{device_id, label?, uuid?, legacy_name?, amort_usd_per_s?, wh_per_s?}]  ← 纯位置 + 端侧成本（摊销/电费，可配置假设）
 endpoints.json : [{endpoint_id, device_id, model_id, deployment_ids?}]  ← 设备挂哪些模型（+可选延迟/能耗谱挂载）
 scenarios.json : [{scenario_id, eligible_endpoint_ids}]                 ← eligible 端点集（N≥1 可变，N=1 是退化基线）
 device_model_table.json : [{device_id, model_id, deployment_id, ...}]   ← 延迟/能耗静态谱（标称，待 T9/T10 回填）
@@ -42,12 +42,14 @@ device_model_table.json : [{device_id, model_id, deployment_id, ...}]   ← 延�
 `cost_model.py` 定义统一成本折算与两行记账，见
 [`docs/cost-model-统一折算与两行记账.md`](docs/cost-model-统一折算与两行记账.md)：
 
-- 上云步 = `price_usd_per_mtok × tokens`；端侧步 = `(amort_usd_per_s + wh_per_s) × seconds`。
+- 上云步 = `tokens_in/1M × price_usd_per_mtok_in + tokens_out/1M × price_usd_per_mtok_out`；
+  端侧步 = `(amort_usd_per_s + wh_per_s) × seconds`。
 - 两行记账：`模型成本`（`model_cost_usd`）与 `router_overhead`（`router_overhead_usd`，路由决策自身开销）
   分开记；CostSave 先扣 `router_overhead` 再画帕累托（`cost_save_net`），否则「路由优势」虚高。
 - 12 篇 baseline 的 8 种成本口径按 $ 折算判定：`$-token`/`USD-query` 直接、`GPU-hours`/`GPU-seconds`
   补单价可折算；`占比`/`云调用次数`/`激活参数×token`/`κ` 标「相对值」不入主前沿。
-- ⚠️ 当前 `price_usd_per_mtok` 为占位相对值、`amort_usd_per_s`/`wh_per_s` 为 null（未定价），不假装已定价。
+- P0-2 起：`price_usd_per_mtok_in/out` 为真实官方价（m0=DeepSeek-V4.1-Flash；m1/m2=Qwen2.5 系列已下架 → null，
+  溯源见 `models.json`）；`amort_usd_per_s`/`wh_per_s` 为可配置假设（公式/默认值/敏感范围见 `devices.json`）。
 
 ### 统一注册（算法适配，配置驱动）
 

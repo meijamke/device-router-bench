@@ -5,8 +5,8 @@
 落地 T4（issue #40）与 ``docs/LLMRouterBench经验-端侧统一评测.md`` C.2(4) 的成本契约：
 
     cost(step) = is_cloud
-      ? price_usd_per_mtok × tokens                      # 上云步：API $（云端模型价）
-      : amort_usd_per_s × seconds + wh_per_s × seconds   # 端侧步：设备摊销 + 电费
+      ? tokens_in/1M × price_usd_per_mtok_in + tokens_out/1M × price_usd_per_mtok_out   # 上云步：API $（输入/输出分开）
+      : amort_usd_per_s × seconds + wh_per_s × seconds                                    # 端侧步：设备摊销 + 电费
 
 两行记账（``docs/对话查漏补缺-2026-12-25.md`` P0 之一）：
     net_cost(step) = model_cost(step) + router_overhead(step)
@@ -23,21 +23,23 @@
     ``激活参数×token`` / ``κ``。
 
 纯函数、零硬编码：单价/摊销/电费全走配置（``models.json`` / ``devices.json``），
-调用方可显式传 ``cost_model`` 覆盖（便于测试与「可配置计算」）。**当前所有现值为
-占位**（``price_usd_per_mtok`` 是占位相对值、``amort_usd_per_s``/``wh_per_s`` 为
-null=未定价），不假装已定价——见各配置 ``_comment`` 与本模块 docstring。
+调用方可显式传 ``cost_model`` 覆盖（便于测试与「可配置计算」）。P0-2 后：云价
+``price_usd_per_mtok_in/out`` 为真实官方价（m0=DeepSeek-V4.1-Flash；m1/m2=Qwen2.5
+系列已下架→null）；端侧 ``amort_usd_per_s``/``wh_per_s`` 为可配置假设（标 assumption）。
+未定价 → None，不编造。
 """
 from __future__ import annotations
 
 import pathlib
 import sys
+from collections.abc import Mapping
 
 BASE = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(BASE))
 
 import constants as C  # noqa: E402
 
-# price_usd_per_mtok 的计价单位是「美元 / 百万 token」。
+# price_usd_per_mtok_in / price_usd_per_mtok_out 的计价单位都是「美元 / 百万 token」。
 TOKENS_PER_MTOK = 1_000_000.0
 
 
@@ -86,7 +88,7 @@ COST_DIMENSIONS: tuple[dict, ...] = (
         "name": "$-token",
         "unit": "USD/token",
         "dollar_convertible": True,
-        "note": "货币主轴，直接折算（本仓 price_usd_per_mtok）",
+        "note": "货币主轴，直接折算（本仓 price_usd_per_mtok_in/out）",
     },
     {
         "key": "usd_per_query",
@@ -120,15 +122,18 @@ def relative_dimensions() -> list[str]:
 # ---------------------------------------------------------------------------
 
 def load_cost_model() -> dict:
-    """``cost_model[model_id|device_id] = { price_usd_per_mtok | amort_usd_per_s, wh_per_s }``。
+    """``cost_model[model_id|device_id] = { price_usd_per_mtok_in/out | amort_usd_per_s, wh_per_s }``。
 
-    从 ``models.json``（云侧单价）与 ``devices.json``（端侧摊销/电费）派生。
+    从 ``models.json``（云侧单价，输入/输出分开）与 ``devices.json``（端侧摊销/电费）派生。
     key 用 ``model_id``（云）或 ``device_id``（端）；二者命名空间不重叠（``m?``/``d?``），
-    故可放同一 dict。值为 ``None`` 表示「未定价占位」，无法折算 $（标相对值）。
+    故可放同一 dict。值为 ``None`` 表示「未定价/已下架」，无法折算 $（标相对值，不编造）。
     """
     cm: dict = {}
     for m in C.load_models():
-        cm[m["model_id"]] = {"price_usd_per_mtok": m.get("price_usd_per_mtok")}
+        cm[m["model_id"]] = {
+            "price_usd_per_mtok_in": m.get("price_usd_per_mtok_in"),
+            "price_usd_per_mtok_out": m.get("price_usd_per_mtok_out"),
+        }
     for d in C.load_devices():
         cm[d["device_id"]] = {
             "amort_usd_per_s": d.get("amort_usd_per_s"),
@@ -148,17 +153,19 @@ def _num(v):
     return v if isinstance(v, (int, float)) else None
 
 
-def cloud_cost_usd(tokens, price_usd_per_mtok) -> float | None:
-    """上云步 API $ = ``price_usd_per_mtok × tokens``。
+def cloud_cost_usd(tokens_in, tokens_out, price_usd_per_mtok_in, price_usd_per_mtok_out) -> float | None:
+    """上云步 API $ = ``tokens_in/1M × price_in + tokens_out/1M × price_out``（输入/输出分开）。
 
-    ``tokens`` 以单个 token 计（in+out 合计）；``price_usd_per_mtok`` 按每百万 token
-    计价。任一缺失/未定价 → None（无法折算）。
+    计价单位：``price_usd_per_mtok_in`` / ``price_usd_per_mtok_out`` 均为「美元 / 百万 token」。
+    任一缺失/未定价 → None（无法折算，不编造）。
     """
-    tokens = _num(tokens)
-    price = _num(price_usd_per_mtok)
-    if tokens is None or price is None:
+    tin = _num(tokens_in)
+    tout = _num(tokens_out)
+    pin = _num(price_usd_per_mtok_in)
+    pout = _num(price_usd_per_mtok_out)
+    if tin is None or tout is None or pin is None or pout is None:
         return None
-    return price * (tokens / TOKENS_PER_MTOK)
+    return pin * (tin / TOKENS_PER_MTOK) + pout * (tout / TOKENS_PER_MTOK)
 
 
 def device_cost_usd(seconds, amort_usd_per_s, wh_per_s) -> float | None:
@@ -174,21 +181,52 @@ def device_cost_usd(seconds, amort_usd_per_s, wh_per_s) -> float | None:
     return (amort + wh) * seconds
 
 
+def amort_usd_per_s(device_cost_usd, lifespan_years, utilization) -> float | None:
+    """设备摊销单价（$/s）= ``device_cost_usd / (lifespan_years × 365.25 × 24 × 3600 × utilization)``。
+
+    P0-2 端侧成本假设公式（devices.json ``_assumptions.formulas.amort_usd_per_s``）。
+    任一参数缺失/非数值 → None（不编造）。
+    """
+    cost = _num(device_cost_usd)
+    years = _num(lifespan_years)
+    util = _num(utilization)
+    if cost is None or years is None or util is None or years <= 0 or util <= 0:
+        return None
+    seconds = years * 365.25 * 24 * 3600
+    return cost / (seconds * util)
+
+
+def wh_per_s(power_w, electricity_usd_per_kwh) -> float | None:
+    """电费单价（$/s）= ``power_w / 1000 × electricity_usd_per_kwh / 3600``。
+
+    P0-2 端侧成本假设公式（devices.json ``_assumptions.formulas.wh_per_s``）。
+    任一参数缺失/非数值 → None（不编造）。
+    """
+    power = _num(power_w)
+    price = _num(electricity_usd_per_kwh)
+    if power is None or price is None:
+        return None
+    return (power / 1000.0) * price / 3600.0
+
+
 def model_cost_usd(
     step: dict,
     cm: dict | None = None,
     *,
-    tokens=None,
-    cloud_price_usd_per_mtok=None,
+    tokens_in=None,
+    tokens_out=None,
+    cloud_price_usd_per_mtok_in=None,
+    cloud_price_usd_per_mtok_out=None,
 ) -> float | None:
     """两行记账之「模型成本」：模型回答本身的 $（不含路由自身开销）。
 
     ``step`` 至少含 ``is_cloud`` / ``device_id`` / ``seconds``。
 
-    - 上云步（``is_cloud`` 为真）：``price_usd_per_mtok × tokens``。云步
-      ``device_id``/``model_id`` 为 null（``device_schema.json`` allOf），云模型单价用
-      ``cloud_price_usd_per_mtok`` 显式给出；若 ``step`` 带 ``model_id``（扩展 schema），
-      则从 ``cm`` 取该模型单价。
+    - 上云步（``is_cloud`` 为真）：``tokens_in/1M × price_in + tokens_out/1M × price_out``
+      （输入/输出分开）。tokens 优先取显式 ``tokens_in``/``tokens_out``，否则读
+      ``step["tokens_in"]``/``step["tokens_out"]``（answer_table join 回填）；单价优先取
+      显式 ``cloud_price_usd_per_mtok_in/out``，否则按 ``step["model_id"]``（或云步折算的
+      ``step["selected_model_id"]``）从 ``cm`` 取。任一未定价（null）→ None。
     - 端侧步：``amort_usd_per_s × seconds + wh_per_s × seconds``，摊销/电费从
       ``cm[device_id]`` 取。
 
@@ -196,12 +234,19 @@ def model_cost_usd(
     """
     cm = load_cost_model() if cm is None else cm
     if step.get("is_cloud"):
-        price = _num(cloud_price_usd_per_mtok)
-        if price is None:
-            m = step.get("model_id")
+        tin = _num(tokens_in) if tokens_in is not None else _num(step.get("tokens_in"))
+        tout = _num(tokens_out) if tokens_out is not None else _num(step.get("tokens_out"))
+        pin = _num(cloud_price_usd_per_mtok_in)
+        pout = _num(cloud_price_usd_per_mtok_out)
+        if pin is None or pout is None:
+            m = step.get("model_id") or step.get("selected_model_id")
             entry = cm.get(m) if m else None
-            price = _num(entry.get("price_usd_per_mtok")) if entry else None
-        return cloud_cost_usd(tokens, price)
+            if entry is not None:
+                if pin is None:
+                    pin = _num(entry.get("price_usd_per_mtok_in"))
+                if pout is None:
+                    pout = _num(entry.get("price_usd_per_mtok_out"))
+        return cloud_cost_usd(tin, tout, pin, pout)
     d = step.get("device_id")
     entry = cm.get(d) if d else None
     if entry is None:
@@ -209,6 +254,60 @@ def model_cost_usd(
     return device_cost_usd(
         step.get("seconds"), entry.get("amort_usd_per_s"), entry.get("wh_per_s")
     )
+
+
+def model_token_cost_usd(model_id, tokens_in, tokens_out, cm: dict | None = None) -> float | None:
+    """某云模型跑 ``tokens_in``/``tokens_out`` 的 API 成本（$）——CostSave target/actual 两侧通用。
+
+    ``model_id`` 缺失 / 未定价（如 m1/m2 已下架标 null）→ None（不编造）。
+    这是「用 answer_table tokens 折算云模型成本」的最小算子，供 harness CostSave 用。
+    """
+    cm = load_cost_model() if cm is None else cm
+    if not model_id:
+        return None
+    entry = cm.get(model_id)
+    if entry is None:
+        return None
+    return cloud_cost_usd(
+        tokens_in, tokens_out,
+        entry.get("price_usd_per_mtok_in"), entry.get("price_usd_per_mtok_out"),
+    )
+
+
+def cheapest_correct_model(
+    cells: dict | None,
+    cm: dict | None = None,
+    quant: str = "fp16",
+) -> tuple[str, int, int] | None:
+    """从 answer_table 某 prefix 的单元格里选「最便宜且 correct==True」的云模型。
+
+    ``cells`` = ``{model_id: {correct, tokens_in, tokens_out}}`` 或带 quant 维度
+    ``{model_id: {quant_id: {correct, tokens_in, tokens_out}}}``。候选 = correct is True
+    且云价非 null（已下架/未定价跳过，不编造）；按 token 成本取最低者（并列取 model_id
+    字典序最小，确定性）。返回 ``(model_id, tokens_in, tokens_out)``；无候选 → None。
+
+    这是 CostSave 的 target（最便宜且够用）在真实 token 成本下的选择算子，供
+    :mod:`perstep_align` / :mod:`perquery_align` / :mod:`persubtask_align` 的 join 用。
+    """
+    cm = load_cost_model() if cm is None else cm
+    best: tuple[float, str, int, int] | None = None
+    for model_id, cell in (cells or {}).items():
+        c = cell
+        if isinstance(c, Mapping) and "correct" not in c:
+            c = c.get(quant)
+        if not isinstance(c, Mapping):
+            continue
+        if c.get("correct") is not True:
+            continue
+        cost = model_token_cost_usd(model_id, c.get("tokens_in"), c.get("tokens_out"), cm)
+        if cost is None:
+            continue
+        cand = (cost, str(model_id), c.get("tokens_in"), c.get("tokens_out"))
+        if best is None or (cand[0], cand[1]) < (best[0], best[1]):
+            best = cand
+    if best is None:
+        return None
+    return (best[1], best[2], best[3])
 
 
 # ---------------------------------------------------------------------------
@@ -233,8 +332,10 @@ def net_cost_usd(
     step: dict,
     cm: dict | None = None,
     *,
-    tokens=None,
-    cloud_price_usd_per_mtok=None,
+    tokens_in=None,
+    tokens_out=None,
+    cloud_price_usd_per_mtok_in=None,
+    cloud_price_usd_per_mtok_out=None,
 ) -> float | None:
     """一步净成本（$）= 模型成本 + router_overhead（两行记账合计）。
 
@@ -242,7 +343,10 @@ def net_cost_usd(
     本函数不会悄悄按 0 计，调用方应如实标注「未记」）。
     """
     mc = model_cost_usd(
-        step, cm, tokens=tokens, cloud_price_usd_per_mtok=cloud_price_usd_per_mtok
+        step, cm,
+        tokens_in=tokens_in, tokens_out=tokens_out,
+        cloud_price_usd_per_mtok_in=cloud_price_usd_per_mtok_in,
+        cloud_price_usd_per_mtok_out=cloud_price_usd_per_mtok_out,
     )
     if mc is None:
         return None

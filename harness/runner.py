@@ -117,12 +117,14 @@ def cost_metrics(
       的步按 0 计**，并用 ``router_overhead_recorded`` 计数如实标注「overhead 未记」，
       不把「没扣开销」冒充「省了」）；``net_cost_strict_mean`` = 仅统计「模型成本 +
       overhead 均可得」的步（低层 :func:`cost_model.net_cost_usd` 的严格口径）。
-    - ``cost_save_gross_mean`` = 模型成本节约（**未扣** router_overhead，``score.cost_save``
-      的 gross 算子）；``cost_save_net_mean`` = **先扣 router_overhead**（
-      ``cost_model.cost_save_net``）再入账。两者并列 = 「扣 vs 不扣」的 contrast，否则
-      「路由优势」虚高（``docs/对话查漏补缺-2026-12-25.md`` P0）。
-    - ``cm=None`` 时读默认成本模型（当前占位价 → 端侧摊销/电费为 null → 端侧步无法
-      折算 $，如实 None）。
+    - ``cost_save_gross_mean`` = gross CostSave（**未扣** router_overhead）。P0-2 起用
+      真实 token 成本：``token_cost(target) − token_cost(actual)``（answer_table tokens ×
+      云价，:func:`cost_model.model_token_cost_usd`），取代占位标量 ``score.cost_save``；
+      target/actual 任一未定价 → 不计。**注**：仅 m0 有真实价（m1/m2 已下架）→ 该值多为
+      0 或 None（无可比的更便宜替代，如实说明，不夸大为「路由省钱」）。
+    - ``cost_save_net_mean`` = **先扣 router_overhead**（``cost_model.cost_save_net``）再入账。
+      两者并列 = 「扣 vs 不扣」的 contrast，否则「路由优势」虚高（``docs/对话查漏补缺-2026-12-25.md`` P0）。
+    - ``cm=None`` 时读默认成本模型（真实云价 + 端侧摊销/电费假设）。
     """
     cm = cost_model.load_cost_model() if cm is None else cm
     model_costs: list[float] = []
@@ -146,7 +148,15 @@ def cost_metrics(
             net_strict.append(mc + oh)
         if mc is not None:
             frontier_costs.append(mc + (oh if oh is not None else 0.0))
-        gross = score.cost_save(r)
+        # 真实 token 成本 gross CostSave：target/actual 都用 answer_table tokens × 云价。
+        actual = cost_model.model_token_cost_usd(
+            r.get("selected_model_id") or r.get("model_id"),
+            r.get("tokens_in"), r.get("tokens_out"), cm,
+        )
+        target = cost_model.model_token_cost_usd(
+            r.get("target_model_id"), r.get("target_tokens_in"), r.get("target_tokens_out"), cm,
+        )
+        gross = (target - actual) if (target is not None and actual is not None) else None
         if gross is not None:
             gross_saves.append(gross)
         cs = cost_model.cost_save_net(gross, oh) if (gross is not None and oh is not None) else None
