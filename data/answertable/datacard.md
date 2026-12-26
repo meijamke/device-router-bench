@@ -85,8 +85,13 @@
 
 ## 6. 采集状态与后续
 
-- 当前 `answer_table.json` 的 `correct` 全为 `None`、tokens 全为 0（**结构占位**）：
-  真实 `correct`/`tokens` 需跑分管道（模型真实 API 调用）+ judge 回填，属采集工作
-  （T8 结构级对齐 / T11 真机采集），本工单只落地结构 + judge + 切分 + license。
-- 填采集结果后重跑 `python -m answertable.build`（可并入 `runs`/`verdicts`）即得完整矩阵；
-  结构不变，不影响 4 算法结构对齐。
+- `answer_table.json` 已由 T8 用 AgentRouter 本机缓存回填（`meta.backfill` 溯源，
+  `run_at=2026-12-25`）：338 prefix 全量、1014 单元格（338 × m0/m1/m2 × fp16）的
+  `correct` 已回填 —— **True 729 / False 282 / None 3**（超时/失败未判定的 3 个
+  原样保留，不猜成 False，与 `score.py` 的 `correct is None` 语义一致）；
+  `tokens_in`/`tokens_out` 已回填 1007 个，其余 7 个为失败调用、usage 缺失保留 0。
+- 回填只改 `correct`/`tokens`，不改 `meta.split`/`candidates`/`judge` 结构；
+  routeability 门禁（`routeability.py`）按「仅 True 算对、None 不猜」重算，
+  见 `docs/routeability重审-2026-12-26.md`。
+- 结构不变，不影响 4 算法结构对齐；换数据源后重跑
+  `python -m answertable.backfill --cache-dir <AgentRouter cache>` 即可。
