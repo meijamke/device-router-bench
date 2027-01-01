@@ -334,6 +334,27 @@ python -m harness \
   硬上限（防 R1 失控）。当前无真机条件 → 交付采集脚本 + 设计，真实数值待真机执行回填，
   不编造数值；见 [`docs/多模型真机采集-设计与预算.md`](docs/多模型真机采集-设计与预算.md)。
 
+## 三轴联合采集（issue #76：同批 run 采 correct + ttft/itl + energy_j + state）
+
+T9（延迟）/ T10（能耗）/ T11（质量）原为三个**分轴**脚本、非同批 run。issue #76 的联合重测补上
+「同一批 run 同时记录三轴」的工具链（真机端脚本，允许真实设备名/模型名，解耦红线允许）：
+
+```bash
+# 1) 真机端三轴联合采集（SSH 编排；真机窗口内执行，窗口外拒绝）
+python scripts/run_joint_capture.py --secrets <本地 device_credentials.json 路径>
+
+# 2) 三轴采样 → device_bank 行 + device_model_table 回填（也可独立跑）
+python joint_backfill.py --samples results/joint_samples.jsonl \
+    --output-bank results/joint_bank.jsonl --update-table
+```
+
+- `upstream/joint_capture.py`：同批采样 `correct`（judge）+ `ttft/itl/total`（流式）+ `energy_j`
+  （`sudo -n powermetrics` 整机功耗按时间戳积分，AC 等效、battery null）+ `state` 快照；采样预算硬上限。
+- `joint_backfill.py`：采样 → schema-valid `device_bank` 行（三轴同列，含 `served_model`/`capture_tag`）
+  + `device_model_table` 标称回填（延迟中位数 + `energy_j_per_tok` 均值 → `status=nominal`，完成 #46 T10）。
+- 真实数值待真机网络通路执行后回填，不编造；记录见
+  [`docs/真机采集记录-2027-01-01.md`](docs/真机采集记录-2027-01-01.md)。
+
 ## answer_table 质量矩阵（T1 地基）
 
 per-step 组共同 workload 的统一质量矩阵（LLMRouterBench「outcome 矩阵」经验的端侧移植，

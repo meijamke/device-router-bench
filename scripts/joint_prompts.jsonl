@@ -1,0 +1,24 @@
+{"id": 0, "text": "What is 2 + 2? Answer with only the number.", "reference": "4", "judge_method": "arithmetic"}
+{"id": 1, "text": "What is 3 + 4? Answer with only the number.", "reference": "7", "judge_method": "arithmetic"}
+{"id": 2, "text": "What is 10 - 3? Answer with only the number.", "reference": "7", "judge_method": "arithmetic"}
+{"id": 3, "text": "What is 5 * 5? Answer with only the number.", "reference": "25", "judge_method": "arithmetic"}
+{"id": 4, "text": "What is 6 * 7? Answer with only the number.", "reference": "42", "judge_method": "arithmetic"}
+{"id": 5, "text": "What is 8 + 9? Answer with only the number.", "reference": "17", "judge_method": "arithmetic"}
+{"id": 6, "text": "What is 100 / 4? Answer with only the number.", "reference": "25", "judge_method": "arithmetic"}
+{"id": 7, "text": "What is 12 * 12? Answer with only the number.", "reference": "144", "judge_method": "arithmetic"}
+{"id": 8, "text": "What is 47 + 29? Answer with only the number.", "reference": "76", "judge_method": "arithmetic"}
+{"id": 9, "text": "What is 15 * 13? Answer with only the number.", "reference": "195", "judge_method": "arithmetic"}
+{"id": 10, "text": "What is 365 - 178? Answer with only the number.", "reference": "187", "judge_method": "arithmetic"}
+{"id": 11, "text": "What is 7 * 13? Answer with only the number.", "reference": "91", "judge_method": "arithmetic"}
+{"id": 12, "text": "What is 256 / 16? Answer with only the number.", "reference": "16", "judge_method": "arithmetic"}
+{"id": 13, "text": "What is 19 * 19? Answer with only the number.", "reference": "361", "judge_method": "arithmetic"}
+{"id": 14, "text": "What is 144 + 256? Answer with only the number.", "reference": "400", "judge_method": "arithmetic"}
+{"id": 15, "text": "What is (3 + 5) * 7? Answer with only the number.", "reference": "56", "judge_method": "arithmetic"}
+{"id": 16, "text": "What is 12 * (8 - 3)? Answer with only the number.", "reference": "60", "judge_method": "arithmetic"}
+{"id": 17, "text": "What is (100 - 25) / 5? Answer with only the number.", "reference": "15", "judge_method": "arithmetic"}
+{"id": 18, "text": "What is 2**3 + 5 * 4? Answer with only the number.", "reference": "28", "judge_method": "arithmetic"}
+{"id": 19, "text": "What is 9 * 9 - 8 * 8? Answer with only the number.", "reference": "17", "judge_method": "arithmetic"}
+{"id": 20, "text": "What is 1000 / (5 * 4)? Answer with only the number.", "reference": "50", "judge_method": "arithmetic"}
+{"id": 21, "text": "What is (7 + 3) * (6 - 2)? Answer with only the number.", "reference": "40", "judge_method": "arithmetic"}
+{"id": 22, "text": "What is 3 * 4 + 5 * 6? Answer with only the number.", "reference": "42", "judge_method": "arithmetic"}
+{"id": 23, "text": "What is 11 * 11 - 10 * 10? Answer with only the number.", "reference": "21", "judge_method": "arithmetic"}
